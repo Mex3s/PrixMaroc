@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PrixMaroc · Compare prices</title>
+<link rel="stylesheet" href="/style.css">
+<header><div class="wrap"><strong><span class="mark">≋</span> PrixMaroc</strong><span id="mode">Local preview</span></div></header>
+<main class="wrap">
+<h1>Compare electronics</h1>
+<p id="note">Compare like-for-like prices in Moroccan dirhams.</p>
+<form>
+<select id="category" aria-label="Category"><option value="phone">Phones</option><option value="TV">TVs</option><option value="laptop">Laptops</option></select>
+<input id="query" aria-label="Product name" value="iPhone 17" required maxlength="90" placeholder="Enter a product name">
+<button>Compare</button>
+</form>
+<div class="bar"><div id="filters" role="group" aria-label="Condition">
+<button data-state="all" aria-pressed="true">All</button>
+<button data-state="new" aria-pressed="false">New</button>
+<button data-state="used" aria-pressed="false">Used</button>
+</div><span id="status" role="status"></span></div>
+<div id="results"></div>
+<footer>PrixMaroc &nbsp; / &nbsp; Group 8 &nbsp; · &nbsp; University prototype</footer>
+</main>
+<script src="/search.js"></script>
+</html>

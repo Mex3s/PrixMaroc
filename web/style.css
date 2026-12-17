@@ -1,0 +1,37 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f5;color:#172e2c;font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{width:min(92%,880px);margin:auto}
+header{background:white;border-bottom:1px solid #dbe4e0}
+header .wrap,.bar,.row,.group{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header .wrap{height:70px}
+header strong{font-size:22px;letter-spacing:-1px}
+.mark{background:#07584c;color:#c9ff96;border-radius:9px;padding:0 7px;font-size:25px;vertical-align:middle}
+#mode,.badge,.state{font-size:13px;font-weight:600;padding:4px 10px;border-radius:20px}
+#mode{background:#fff0cd;color:#7c4900}
+h1{font-size:clamp(30px,5vw,44px);letter-spacing:-.04em;margin:36px 0 0;line-height:1.2}
+p,#status,footer,small{color:#506561}
+p{margin:8px 0 24px}
+form{display:flex;gap:8px}
+input,select,button{font:inherit;border-radius:10px;border:1px solid #bacdc6;padding:13px 16px;color:inherit;background:white;min-width:0}
+input{flex:1}
+button,select{cursor:pointer}
+form button,button[aria-pressed=true]{background:#07584c;color:white;border-color:#07584c;font-weight:600}
+button:hover{box-shadow:0 0 0 2px #a6cdbf}
+.bar{margin:20px 0;flex-wrap:wrap}
+#filters button{padding:6px 17px;font-size:14px;border-radius:24px}
+#status,footer,small{font-size:13px}
+section{background:white;border:1px solid #dbe4e0;border-radius:16px;margin-bottom:16px;overflow:hidden}
+.group,.row{padding:15px 22px}
+.group{background:#e7efeb;justify-content:flex-start;flex-wrap:wrap}
+h2{margin:0;font-size:18px;letter-spacing:-.4px}
+.state{background:white}
+.row{border-top:1px solid #e4ebe7}
+.row div:first-child{flex:1}
+.row strong{font-size:18px;font-variant-numeric:tabular-nums}
+.badge{background:#d9f6bf;color:#215314}
+small{display:block}
+a,summary{color:#07584c;font-weight:600}
+details{padding:12px 22px;border-top:1px solid #e4ebe7;font-size:14px}
+summary{cursor:pointer;width:fit-content}
+footer{margin:24px 0 42px}
+@media(max-width:600px){form{flex-wrap:wrap}select{width:100%}form button,input{padding:12px}h1{margin-top:24px}.row,.group,details{padding:13px}.row{flex-wrap:wrap;gap:6px}.row div:first-child{min-width:100%}.row strong{margin-left:auto}.row small{display:inline;margin-left:8px;font-size:12px}.bar{gap:14px}.badge{font-size:12px}#mode{font-size:12px}header strong{font-size:19px}}
