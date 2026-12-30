@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" fill="none">
+  <title>Laptop illustration</title>
+  <defs>
+    <linearGradient id="laptop-lid" x1="200" y1="40" x2="700" y2="430" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E3DFD5"/>
+      <stop offset="0.35" stop-color="#B6B1A5"/>
+      <stop offset="0.7" stop-color="#D4D0C5"/>
+      <stop offset="1" stop-color="#928D82"/>
+    </linearGradient>
+    <linearGradient id="laptop-base" x1="450" y1="454" x2="450" y2="560" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D8D4C9"/>
+      <stop offset="0.45" stop-color="#B7B2A6"/>
+      <stop offset="1" stop-color="#868176"/>
+    </linearGradient>
+    <linearGradient id="laptop-screen" x1="450" y1="62" x2="450" y2="408" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1D1D1B"/>
+      <stop offset="0.6" stop-color="#111110"/>
+      <stop offset="1" stop-color="#0A0A09"/>
+    </linearGradient>
+    <radialGradient id="laptop-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(600 130) rotate(130) scale(240 190)">
+      <stop stop-color="#FF6C2F" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#FF6C2F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="laptop-glass" x1="300" y1="260" x2="560" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.08"/>
+    </linearGradient>
+    <clipPath id="laptop-screen-clip">
+      <rect x="209" y="62" width="482" height="346" rx="8"/>
+    </clipPath>
+    <clipPath id="laptop-keyboard-clip">
+      <path d="M190 483H710L731 520H169L190 483Z"/>
+    </clipPath>
+    <filter id="laptop-shadow" x="40" y="10" width="820" height="600" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#laptop-shadow)">
+    <rect x="185" y="38" width="530" height="398" rx="24" fill="url(#laptop-lid)"/>
+    <rect x="190" y="43" width="520" height="388" rx="20" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5"/>
+    <rect x="197" y="50" width="506" height="374" rx="16" fill="#060606"/>
+    <rect x="209" y="62" width="482" height="346" rx="8" fill="url(#laptop-screen)"/>
+
+    <g clip-path="url(#laptop-screen-clip)">
+      <rect x="209" y="62" width="482" height="346" fill="url(#laptop-glow)"/>
+      <path d="M209 104H691M209 208H691M209 312H691" stroke="#EBE9E1" stroke-opacity="0.04"/>
+      <path d="M330 62V408M450 62V408M570 62V408" stroke="#EBE9E1" stroke-opacity="0.035"/>
+
+      <circle cx="236" cy="86" r="5" fill="#FF6C2F"/>
+      <rect x="250" y="82" width="56" height="7" rx="3.5" fill="#EBE9E1" fill-opacity="0.65"/>
+      <rect x="604" y="80" width="62" height="16" rx="8" fill="#EBE9E1" fill-opacity="0.08"/>
+      <rect x="616" y="86" width="38" height="4" rx="2" fill="#EBE9E1" fill-opacity="0.4"/>
+
+      <rect x="230" y="118" width="150" height="252" rx="10" fill="#1C1C1A" stroke="#EBE9E1" stroke-opacity="0.08"/>
+      <rect x="276" y="142" width="58" height="104" rx="13" fill="#070707" stroke="#EBE9E1" stroke-opacity="0.2" stroke-width="1.5"/>
+      <rect x="283" y="150" width="44" height="88" rx="8" fill="#2A2926"/>
+      <path d="M292 214L301 200L310 208L319 184" stroke="#FF6C2F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="246" y="266" width="62" height="6" rx="3" fill="#EBE9E1" fill-opacity="0.6"/>
+      <rect x="246" y="280" width="44" height="4" rx="2" fill="#EBE9E1" fill-opacity="0.25"/>
+      <rect x="246" y="310" width="118" height="42" rx="7" fill="#FF6C2F"/>
+      <rect x="258" y="322" width="38" height="4" rx="2" fill="#101010" fill-opacity="0.5"/>
+      <rect x="258" y="332" width="62" height="9" rx="3" fill="#101010" fill-opacity="0.9"/>
+
+      <rect x="398" y="118" width="268" height="56" rx="9" fill="#FF6C2F"/>
+      <rect x="414" y="133" width="70" height="6" rx="3" fill="#101010" fill-opacity="0.55"/>
+      <rect x="414" y="147" width="104" height="10" rx="3" fill="#101010" fill-opacity="0.9"/>
+      <circle cx="642" cy="146" r="11" fill="#101010" fill-opacity="0.12"/>
+      <path d="M638 146H646M642 142V150" stroke="#101010" stroke-width="1.6" stroke-linecap="round"/>
+
+      <rect x="398" y="184" width="268" height="52" rx="9" fill="#1C1C1A" stroke="#EBE9E1" stroke-opacity="0.06"/>
+      <rect x="414" y="198" width="62" height="5" rx="2.5" fill="#EBE9E1" fill-opacity="0.3"/>
+      <rect x="414" y="211" width="94" height="9" rx="3" fill="#EBE9E1" fill-opacity="0.62"/>
+
+      <rect x="398" y="246" width="268" height="52" rx="9" fill="#1C1C1A" stroke="#EBE9E1" stroke-opacity="0.06"/>
+      <rect x="414" y="260" width="54" height="5" rx="2.5" fill="#EBE9E1" fill-opacity="0.3"/>
+      <rect x="414" y="273" width="82" height="9" rx="3" fill="#EBE9E1" fill-opacity="0.48"/>
+
+      <rect x="398" y="308" width="268" height="62" rx="9" fill="#1C1C1A" stroke="#EBE9E1" stroke-opacity="0.06"/>
+      <path d="M414 350L448 340L478 346L510 326L542 334L580 314L612 322L650 304" stroke="#EBE9E1" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M414 352L448 343L478 349L510 331L542 339L580 321L612 328L650 312" stroke="#FF6C2F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="650" cy="312" r="4" fill="#FF6C2F"/>
+
+      <path d="M209 300L430 62H505L209 390V300Z" fill="url(#laptop-glass)"/>
+    </g>
+
+    <circle cx="450" cy="53" r="2.2" fill="#4D4B46"/>
+    <rect x="254" y="430" width="392" height="14" rx="7" fill="#666259"/>
+    <rect x="270" y="432" width="360" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.18"/>
+
+    <path d="M132 474C132 463 140 454 151 454H749C760 454 768 463 768 474L812 538C817 549 808 558 796 558H104C92 558 83 549 88 538L132 474Z" fill="url(#laptop-base)"/>
+    <path d="M132 475H768" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2"/>
+
+    <g clip-path="url(#laptop-keyboard-clip)">
+      <path d="M190 483H710L731 520H169L190 483Z" fill="#171716"/>
+      <path d="M180 495H720M176 507H725" stroke="#EBE9E1" stroke-opacity="0.15" stroke-width="1.5"/>
+      <path d="M220 480L204 522M260 480L248 522M300 480L292 522M340 480L336 522M380 480L380 522M420 480L424 522M460 480L468 522M500 480L512 522M540 480L556 522M580 480L600 522M620 480L644 522M660 480L688 522" stroke="#EBE9E1" stroke-opacity="0.15" stroke-width="1.5"/>
+    </g>
+
+    <rect x="394" y="525" width="112" height="22" rx="4" fill="#8A857A" fill-opacity="0.72"/>
+    <path d="M96 546C101 552 108 556 118 556H782C792 556 800 552 804 546" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+  </g>
+</svg>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 620" fill="none">
+  <title>Television illustration</title>
+  <defs>
+    <linearGradient id="tv-frame" x1="70" y1="28" x2="910" y2="540" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D9D5CA"/>
+      <stop offset="0.35" stop-color="#8F8A7F"/>
+      <stop offset="0.7" stop-color="#BEB9AD"/>
+      <stop offset="1" stop-color="#757067"/>
+    </linearGradient>
+    <linearGradient id="tv-base" x1="488" y1="536" x2="492" y2="592" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A9A498"/>
+      <stop offset="1" stop-color="#666259"/>
+    </linearGradient>
+    <linearGradient id="tv-art-bg" x1="500" y1="44" x2="500" y2="520" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#242421"/>
+      <stop offset="0.55" stop-color="#151513"/>
+      <stop offset="1" stop-color="#0C0C0B"/>
+    </linearGradient>
+    <linearGradient id="tv-sun" x1="720" y1="100" x2="560" y2="440" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF8A57"/>
+      <stop offset="0.55" stop-color="#FF6C2F"/>
+      <stop offset="1" stop-color="#D9531E"/>
+    </linearGradient>
+    <linearGradient id="tv-dune" x1="500" y1="340" x2="520" y2="520" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#171715"/>
+      <stop offset="1" stop-color="#090909"/>
+    </linearGradient>
+    <radialGradient id="tv-halo" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(650 250) rotate(90) scale(270 290)">
+      <stop stop-color="#FF6C2F" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FF6C2F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tv-glass" x1="240" y1="310" x2="610" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.08"/>
+    </linearGradient>
+    <clipPath id="tv-screen-clip">
+      <rect x="60" y="44" width="860" height="476" rx="6"/>
+    </clipPath>
+    <filter id="tv-shadow" x="20" y="0" width="940" height="620" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="22" stdDeviation="20" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#tv-shadow)">
+    <rect x="462" y="536" width="56" height="48" rx="8" fill="url(#tv-base)"/>
+    <rect x="340" y="570" width="300" height="18" rx="9" fill="url(#tv-base)"/>
+    <rect x="356" y="573" width="268" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.2"/>
+
+    <rect x="44" y="28" width="892" height="508" rx="18" fill="url(#tv-frame)"/>
+    <rect x="48.5" y="32.5" width="883" height="499" rx="14" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="2"/>
+    <rect x="52" y="36" width="876" height="492" rx="14" fill="#060606"/>
+    <rect x="60" y="44" width="860" height="476" rx="6" fill="url(#tv-art-bg)"/>
+
+    <g clip-path="url(#tv-screen-clip)">
+      <rect x="60" y="44" width="860" height="476" fill="url(#tv-halo)"/>
+
+      <circle cx="660" cy="244" r="168" fill="url(#tv-sun)"/>
+      <circle cx="660" cy="244" r="206" stroke="#EBE9E1" stroke-opacity="0.08" stroke-width="1.5"/>
+      <circle cx="660" cy="244" r="242" stroke="#EBE9E1" stroke-opacity="0.05" stroke-width="1.5"/>
+
+      <path d="M60 436C190 386 322 388 438 430C556 473 690 480 920 382V520H60V436Z" fill="#26241F"/>
+      <path d="M60 470C204 422 326 446 456 478C572 506 720 498 920 426V520H60V470Z" fill="url(#tv-dune)"/>
+      <path d="M60 470C204 422 326 446 456 478C572 506 720 498 920 426" stroke="#FF6C2F" stroke-opacity="0.5" stroke-width="2"/>
+
+      <rect x="92" y="76" width="48" height="6" rx="3" fill="#EBE9E1" fill-opacity="0.55"/>
+      <rect x="92" y="90" width="88" height="4" rx="2" fill="#EBE9E1" fill-opacity="0.22"/>
+      <rect x="812" y="74" width="76" height="22" rx="11" fill="#EBE9E1" fill-opacity="0.08"/>
+      <circle cx="828" cy="85" r="4" fill="#FF6C2F"/>
+      <rect x="840" y="83" width="34" height="4" rx="2" fill="#EBE9E1" fill-opacity="0.45"/>
+
+      <rect x="92" y="472" width="796" height="3" rx="1.5" fill="#EBE9E1" fill-opacity="0.14"/>
+      <rect x="92" y="472" width="246" height="3" rx="1.5" fill="#FF6C2F"/>
+
+      <path d="M60 326L420 44H560L60 458V326Z" fill="url(#tv-glass)"/>
+    </g>
+
+    <rect x="60" y="44" width="860" height="476" rx="6" stroke="#2E2D2A" stroke-width="1.5"/>
+    <circle cx="490" cy="521" r="2" fill="#35342F"/>
+  </g>
+</svg>

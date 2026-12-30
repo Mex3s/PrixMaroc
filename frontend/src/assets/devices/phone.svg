@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 820" fill="none">
+  <title>Smartphone illustration</title>
+  <defs>
+    <linearGradient id="phone-frame" x1="112" y1="24" x2="420" y2="796" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F4F1E8"/>
+      <stop offset="0.2" stop-color="#B8B3A6"/>
+      <stop offset="0.48" stop-color="#E9E4D8"/>
+      <stop offset="0.76" stop-color="#8F8A7F"/>
+      <stop offset="1" stop-color="#D7D2C7"/>
+    </linearGradient>
+    <linearGradient id="phone-screen" x1="170" y1="60" x2="360" y2="760" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#222220"/>
+      <stop offset="0.55" stop-color="#111110"/>
+      <stop offset="1" stop-color="#090909"/>
+    </linearGradient>
+    <radialGradient id="screen-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(270 340) rotate(90) scale(240 170)">
+      <stop stop-color="#FF6C2F" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FF6C2F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="screen-glass" x1="128" y1="250" x2="330" y2="36" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.14"/>
+    </linearGradient>
+    <clipPath id="phone-screen-clip">
+      <rect x="128" y="36" width="264" height="748" rx="42"/>
+    </clipPath>
+    <filter id="phone-shadow" x="40" y="10" width="440" height="840" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="24" stdDeviation="24" flood-color="#000000" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#phone-shadow)">
+    <rect x="85" y="188" width="11" height="44" rx="5.5" fill="#9D978B"/>
+    <rect x="85" y="250" width="11" height="72" rx="5.5" fill="#89847A"/>
+    <rect x="424" y="242" width="11" height="90" rx="5.5" fill="#A9A498"/>
+
+    <rect x="94" y="20" width="332" height="780" rx="58" fill="url(#phone-frame)"/>
+    <rect x="98.5" y="24.5" width="323" height="771" rx="54" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2"/>
+    <rect x="110" y="36" width="300" height="748" rx="50" fill="#050505"/>
+
+    <g clip-path="url(#phone-screen-clip)">
+      <rect x="128" y="36" width="264" height="748" fill="url(#phone-screen)"/>
+      <rect x="128" y="36" width="264" height="748" fill="url(#screen-glow)"/>
+
+      <path d="M128 180H392M128 320H392M128 460H392M128 600H392" stroke="#EBE9E1" stroke-opacity="0.035"/>
+      <path d="M200 36V784M260 36V784M320 36V784" stroke="#EBE9E1" stroke-opacity="0.03"/>
+
+      <rect x="220" y="58" width="80" height="22" rx="11" fill="#020202"/>
+      <circle cx="286" cy="69" r="4" fill="#1A1A19"/>
+
+      <rect x="154" y="104" width="36" height="5" rx="2.5" fill="#EBE9E1" fill-opacity="0.75"/>
+      <rect x="154" y="118" width="58" height="3" rx="1.5" fill="#EBE9E1" fill-opacity="0.25"/>
+      <circle cx="359" cy="108" r="13" fill="#FF6C2F"/>
+      <path d="M353.5 108H364.5M359 102.5V113.5" stroke="#101010" stroke-width="1.6" stroke-linecap="round"/>
+
+      <circle cx="260" cy="304" r="108" stroke="#EBE9E1" stroke-opacity="0.08" stroke-width="1.5"/>
+      <circle cx="260" cy="304" r="76" stroke="#EBE9E1" stroke-opacity="0.12" stroke-width="1.5"/>
+      <path d="M180 342L216 326L244 338L278 282L306 296L340 248" stroke="#FF6C2F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="340" cy="248" r="7" fill="#FF6C2F"/>
+      <circle cx="340" cy="248" r="15" stroke="#FF6C2F" stroke-opacity="0.35" stroke-width="2"/>
+      <path d="M170 368H350" stroke="#EBE9E1" stroke-opacity="0.08"/>
+
+      <rect x="154" y="404" width="58" height="6" rx="3" fill="#EBE9E1" fill-opacity="0.45"/>
+      <rect x="154" y="434" width="212" height="64" rx="12" fill="#FF6C2F"/>
+      <rect x="172" y="453" width="58" height="6" rx="3" fill="#101010" fill-opacity="0.55"/>
+      <rect x="172" y="467" width="88" height="11" rx="3" fill="#101010" fill-opacity="0.9"/>
+      <circle cx="341" cy="466" r="12" fill="#101010" fill-opacity="0.12"/>
+      <path d="M337 466H345M341 462V470" stroke="#101010" stroke-width="1.8" stroke-linecap="round"/>
+
+      <rect x="154" y="514" width="212" height="56" rx="12" fill="#EBE9E1" fill-opacity="0.08"/>
+      <rect x="172" y="531" width="54" height="5" rx="2.5" fill="#EBE9E1" fill-opacity="0.3"/>
+      <rect x="172" y="544" width="80" height="9" rx="3" fill="#EBE9E1" fill-opacity="0.65"/>
+
+      <rect x="154" y="582" width="212" height="56" rx="12" fill="#EBE9E1" fill-opacity="0.08"/>
+      <rect x="172" y="599" width="48" height="5" rx="2.5" fill="#EBE9E1" fill-opacity="0.3"/>
+      <rect x="172" y="612" width="72" height="9" rx="3" fill="#EBE9E1" fill-opacity="0.5"/>
+
+      <rect x="154" y="650" width="212" height="56" rx="12" fill="#EBE9E1" fill-opacity="0.05"/>
+      <rect x="172" y="667" width="52" height="5" rx="2.5" fill="#EBE9E1" fill-opacity="0.22"/>
+      <rect x="172" y="680" width="64" height="9" rx="3" fill="#EBE9E1" fill-opacity="0.38"/>
+
+      <rect x="208" y="742" width="104" height="4" rx="2" fill="#EBE9E1" fill-opacity="0.55"/>
+      <path d="M128 160L278 36H342L128 258V160Z" fill="url(#screen-glass)"/>
+    </g>
+
+    <rect x="128" y="36" width="264" height="748" rx="42" stroke="#3A3935" stroke-width="1.5"/>
+  </g>
+</svg>
