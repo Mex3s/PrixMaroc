@@ -1,10 +1,17 @@
 import type {
   HistoryObservation,
+  Offer,
+  OfferCondition,
+  ProductGroup,
   SearchQuery,
   SearchResponse,
+  SourceResult,
 } from '../types/api'
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
+
+const NETWORK_ERROR_MESSAGE = 'Could not reach the PrixMaroc API. Is the backend running?'
+const UNREADABLE_RESPONSE_MESSAGE = 'The API returned an unreadable response.'
 
 /**
  * Error raised for network failures and non-2xx API responses.
@@ -22,12 +29,90 @@ export class ApiError extends Error {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isOfferCondition(value: unknown): value is OfferCondition {
+  return value === 'new' || value === 'used'
+}
+
+function isSourceResult(value: unknown): value is SourceResult {
+  return (
+    isRecord(value) &&
+    typeof value.name === 'string' &&
+    (value.status === 'ok' || value.status === 'timeout' || value.status === 'unavailable')
+  )
+}
+
+function isOffer(value: unknown): value is Offer {
+  return (
+    isRecord(value) &&
+    typeof value.shop === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.centimes === 'number' &&
+    Number.isInteger(value.centimes) &&
+    (value.url === null || typeof value.url === 'string')
+  )
+}
+
+function isProductGroup(value: unknown): value is ProductGroup {
+  return (
+    isRecord(value) &&
+    typeof value.model === 'string' &&
+    typeof value.variant === 'string' &&
+    isOfferCondition(value.condition) &&
+    typeof value.key === 'string' &&
+    Array.isArray(value.offers) &&
+    value.offers.every(isOffer)
+  )
+}
+
+function isSearchResponse(value: unknown): value is SearchResponse {
+  return (
+    isRecord(value) &&
+    (value.mode === 'demo' || value.mode === 'approved') &&
+    Array.isArray(value.sources) &&
+    value.sources.every(isSourceResult) &&
+    Array.isArray(value.groups) &&
+    value.groups.every(isProductGroup) &&
+    typeof value.checked === 'string'
+  )
+}
+
+function isHistoryObservation(value: unknown): value is HistoryObservation {
+  return (
+    isRecord(value) &&
+    typeof value.shop === 'string' &&
+    typeof value.centimes === 'number' &&
+    Number.isInteger(value.centimes) &&
+    typeof value.observed_at === 'string'
+  )
+}
+
+function isHistoryResponse(value: unknown): value is HistoryObservation[] {
+  return Array.isArray(value) && value.every(isHistoryObservation)
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'AbortError'
+  )
+}
+
+function isAborted(signal: AbortSignal | undefined, error: unknown): boolean {
+  return signal?.aborted === true || isAbortError(error)
+}
+
 function extractDetail(payload: unknown): string | null {
-  if (typeof payload !== 'object' || payload === null || !('detail' in payload)) {
+  if (!isRecord(payload) || !('detail' in payload)) {
     return null
   }
 
-  const detail = (payload as { detail: unknown }).detail
+  const detail = payload.detail
 
   if (typeof detail === 'string') {
     return detail
@@ -48,7 +133,11 @@ function extractDetail(payload: unknown): string | null {
   return null
 }
 
-async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function request<T>(
+  path: string,
+  signal: AbortSignal | undefined,
+  isValid: (payload: unknown) => payload is T,
+): Promise<T> {
   let response: Response
 
   try {
@@ -57,10 +146,10 @@ async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
       signal,
     })
   } catch (error) {
-    if (signal?.aborted) {
+    if (isAborted(signal, error)) {
       throw error
     }
-    throw new ApiError('Could not reach the PrixMaroc API. Is the backend running?', 0)
+    throw new ApiError(NETWORK_ERROR_MESSAGE, 0)
   }
 
   if (!response.ok) {
@@ -68,7 +157,10 @@ async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
 
     try {
       detail = extractDetail(await response.json())
-    } catch {
+    } catch (error) {
+      if (isAborted(signal, error)) {
+        throw error
+      }
       // Non-JSON error body: fall back to the HTTP status below.
     }
 
@@ -79,11 +171,22 @@ async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
     )
   }
 
+  let payload: unknown
+
   try {
-    return (await response.json()) as T
-  } catch {
-    throw new ApiError('The API returned an unreadable response.', response.status)
+    payload = await response.json()
+  } catch (error) {
+    if (isAborted(signal, error)) {
+      throw error
+    }
+    throw new ApiError(UNREADABLE_RESPONSE_MESSAGE, response.status)
   }
+
+  if (!isValid(payload)) {
+    throw new ApiError(UNREADABLE_RESPONSE_MESSAGE, response.status)
+  }
+
+  return payload
 }
 
 /** GET /api/search — saves a search and observations on the backend. */
@@ -97,7 +200,11 @@ export function searchProducts(
     condition: query.condition,
   })
 
-  return request<SearchResponse>(`/api/search?${params.toString()}`, options.signal)
+  return request<SearchResponse>(
+    `/api/search?${params.toString()}`,
+    options.signal,
+    isSearchResponse,
+  )
 }
 
 /** GET /api/history — recorded observations for one product-group key. */
@@ -106,5 +213,9 @@ export function getPriceHistory(
   options: { signal?: AbortSignal } = {},
 ): Promise<HistoryObservation[]> {
   const params = new URLSearchParams({ key })
-  return request<HistoryObservation[]>(`/api/history?${params.toString()}`, options.signal)
+  return request<HistoryObservation[]>(
+    `/api/history?${params.toString()}`,
+    options.signal,
+    isHistoryResponse,
+  )
 }

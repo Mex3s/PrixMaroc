@@ -102,6 +102,97 @@ describe('searchProducts', () => {
       ),
     ).rejects.toBe(abortError)
   })
+
+  it('preserves an AbortError raised while reading a successful response body', async () => {
+    const controller = new AbortController()
+    const abortError = new DOMException('The operation was aborted.', 'AbortError')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockImplementation(() => {
+          controller.abort()
+          return Promise.reject(abortError)
+        }),
+      } as unknown as Response),
+    )
+
+    await expect(
+      searchProducts(
+        { q: 'iPhone 17', category: 'phone', condition: 'all' },
+        { signal: controller.signal },
+      ),
+    ).rejects.toBe(abortError)
+  })
+
+  it('preserves an AbortError raised while reading an error response body', async () => {
+    const controller = new AbortController()
+    const abortError = new DOMException('The operation was aborted.', 'AbortError')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: vi.fn().mockImplementation(() => {
+          controller.abort()
+          return Promise.reject(abortError)
+        }),
+      } as unknown as Response),
+    )
+
+    await expect(
+      searchProducts(
+        { q: 'iPhone 17', category: 'phone', condition: 'all' },
+        { signal: controller.signal },
+      ),
+    ).rejects.toBe(abortError)
+  })
+
+  it('raises ApiError when a successful response is not valid JSON', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockRejectedValue(new SyntaxError('Unexpected token')),
+      } as unknown as Response),
+    )
+
+    await expect(
+      searchProducts({ q: 'iPhone 17', category: 'phone', condition: 'all' }),
+    ).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 200,
+      message: 'The API returned an unreadable response.',
+    })
+  })
+
+  it('raises ApiError when a successful response does not match SearchResponse', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(mockResponse(200, { ...sampleResponse, mode: 'live' })),
+    )
+
+    await expect(
+      searchProducts({ q: 'iPhone 17', category: 'phone', condition: 'all' }),
+    ).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 200,
+      message: 'The API returned an unreadable response.',
+    })
+  })
+
+  it('allows a valid empty groups result', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(mockResponse(200, { ...sampleResponse, groups: [] })),
+    )
+
+    await expect(
+      searchProducts({ q: 'unknown', category: 'phone', condition: 'all' }),
+    ).resolves.toMatchObject({ groups: [] })
+  })
 })
 
 describe('getPriceHistory', () => {
@@ -114,5 +205,30 @@ describe('getPriceHistory', () => {
       '/api/history?key=iPhone+17%7C256+GB%7Cnew',
       expect.objectContaining({ headers: { Accept: 'application/json' } }),
     )
+  })
+
+  it('accepts the backend observation shape', async () => {
+    const rows = [
+      { shop: 'Rif', centimes: 999000, observed_at: '2026-12-31T11:00:41+00:00' },
+      { shop: 'Atlas', centimes: 1049000, observed_at: '2026-12-31T11:00:41+00:00' },
+    ]
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockResponse(200, rows)))
+
+    await expect(getPriceHistory('iPhone 17|256 GB|new')).resolves.toEqual(rows)
+  })
+
+  it('raises ApiError when the history response does not match the contract', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        mockResponse(200, [{ shop: 'Rif', centimes: '999000', observed_at: 123 }]),
+      ),
+    )
+
+    await expect(getPriceHistory('iPhone 17|256 GB|new')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 200,
+      message: 'The API returned an unreadable response.',
+    })
   })
 })

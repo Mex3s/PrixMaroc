@@ -4,25 +4,22 @@ import { defineConfig } from 'vitest/config'
 
 // Vite runs on http://localhost:5173 in development.
 // Requests beginning with /api are forwarded to the existing FastAPI server.
+const apiProxy = {
+  '/api': {
+    target: 'http://localhost:8000',
+    changeOrigin: true,
+  },
+}
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-      },
-    },
+    proxy: apiProxy,
   },
   preview: {
     port: 4173,
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-      },
-    },
+    proxy: apiProxy,
   },
   test: {
     environment: 'jsdom',

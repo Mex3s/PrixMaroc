@@ -10,7 +10,7 @@ The React client for PrixMaroc. This phase delivers the design system, routing, 
 - Homepage: dark hero, functional search form, three editorial category entries, four featured demo variants, “How it works” and footer.
 - URL contract for future search: `/search?q=...&category=...&condition=...`.
 - Clearly labelled review gates for `/search` (Phase 4) and `/saved` (Phase 6), plus a 404 page.
-- Typed native-`fetch` API client for the existing FastAPI endpoints, ready for Phase 4 and later history work.
+- Typed native-`fetch` API client for the existing FastAPI endpoints, with runtime response-shape validation, ready for Phase 4 and later history work.
 - Focused Vitest + Testing Library tests, ESLint, strict typecheck and production build.
 
 No backend files and no files under `web/` were changed.
@@ -50,7 +50,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies requests beginning with `/api` to `http://127.0.0.1:8000` in both development and preview modes, so the browser can use same-origin relative URLs without CORS changes.
+Open `http://localhost:5173`. Vite proxies requests beginning with `/api` to `http://localhost:8000` in both development and preview modes, so the browser can use same-origin relative URLs without CORS changes.
 
 ### Build and preview the production bundle
 
@@ -130,7 +130,7 @@ frontend/
 2. **Routing** — `src/App.tsx` uses `BrowserRouter`. All routes render inside `SiteLayout`, which supplies the skip link, `Navbar`, `<main id="main-content">` and `Footer`. `SiteLayout` scrolls to the top when the pathname changes.
 3. **Page composition** — `HomePage` renders `HeroSection`, `CategoryShowcase`, `FeaturedProductsSection` and `HowItWorks`. Presentational sections receive data from small typed modules rather than fetching directly.
 4. **Search flow (Phase 3)** — `HomeSearchForm` validates the input against the same basic contract as FastAPI, then calls `navigate(buildSearchUrl(...))`. The `/search` page reads the parameters from the URL and displays the review gate. No network request is made.
-5. **Future API flow** — `services/api.ts` already wraps `GET /api/search` and `GET /api/history` with URL encoding, FastAPI `detail` extraction, network-error wrapping and `AbortSignal` support. Phase 4 will call `searchProducts()` from the real search page and render loading, error, source-status, empty and grouped-offer states.
+5. **Future API flow** — `services/api.ts` already wraps `GET /api/search` and `GET /api/history` with URL encoding, runtime contract validation, FastAPI `detail` extraction, network-error wrapping and `AbortSignal` support (including aborts while reading a response body). Phase 4 will call `searchProducts()` from the real search page and render loading, error, source-status, empty and grouped-offer states.
 6. **State** — Only local component state is used (`HomeSearchForm`, `Navbar`). There is no Redux, Zustand or server-state cache in this phase.
 7. **Styling** — Design tokens live in `src/styles/index.css` under `@theme static` and are consumed by Tailwind utilities (`bg-ink`, `text-paper`, `font-display`, etc.) or CSS variables. The palette follows the brief: ink, paper, white, orange accent, graphite, muted grey, line, success green.
 8. **Fonts and illustrations** — Space Grotesk, Inter and IBM Plex Mono are bundled from local `@fontsource` packages; no Google Fonts or remote asset requests are made. Device artwork is original SVG under `src/assets/devices/`.
@@ -139,16 +139,24 @@ frontend/
 
 ## Tests
 
-`npm test` runs 8 test files / 33 tests covering:
+`npm test` runs 8 test files / 40 tests covering:
 
 - `formatMad` and `formatOfferCount` integer-centime formatting.
 - Search validation and URL helpers.
 - Static snapshot prices/offer counts against `demo/*.csv`.
-- API client parameter encoding, FastAPI error details, network failures and abort handling.
+- API client parameter encoding, runtime response validation, FastAPI error details, network failures and abort handling.
 - Homepage search validation, error recovery, example chips and navigation.
 - Navbar links, mobile panel state, scroll lock, focus and `Escape`.
 - Homepage sections, featured links and no-API-call guarantee.
 - Layout and routes: homepage, search review gates, invalid query, saved-search placeholder and 404.
+
+With FastAPI on port `8000` and the Vite dev server on port `5173`, the optional live integration test exercises the real API client through the proxy:
+
+```powershell
+$env:RUN_LIVE_API_TESTS = "1"
+$env:VITE_API_BASE_URL = "http://127.0.0.1:5173"
+npm test -- src/services/api.integration.test.ts
+```
 
 Phase 3 browser verification was also run against the Vite development server using installed Chrome at 375, 768, 1280, 1440 and 1920 px (plus 320 and 1024 px overflow checks). It confirmed no horizontal overflow, search controls visible above the fold at the five specified widths, lazy illustration loading, working form/navigation/mobile-menu/focus behaviour and reduced-motion fallbacks. An automated axe scan against the running pages reported no WCAG 2.0/2.1/2.2 A/AA violations on the tested views. Browser verification is ad hoc and is not checked into the repository.
 
