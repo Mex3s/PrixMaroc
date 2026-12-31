@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SAVED_STORAGE_KEY } from '../services/savedStorage'
 import type { SearchResponse } from '../types/api'
 import SearchResultsPage from './SearchResultsPage'
 
@@ -101,6 +102,7 @@ function renderPage(
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   document.body.style.overflow = ''
 })
 
@@ -403,5 +405,127 @@ describe('SearchResultsPage', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(filtersButton).toHaveFocus()
+  })
+
+  it('saves and removes a result product with a snapshot and keeps the status in sync', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(mockJsonResponse(200, sampleResponse))
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+
+    renderPage()
+    const cards = await screen.findAllByRole('article')
+    const new256Card = cards.find(
+      (card) => card.textContent?.includes('New') && card.textContent?.includes('256 GB'),
+    )!
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await user.click(
+      within(new256Card).getByRole('button', { name: 'Save iPhone 17 256 GB (new)' }),
+    )
+    expect(
+      within(new256Card).getByRole('button', {
+        name: 'Remove iPhone 17 256 GB (new) from saved items',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(await screen.findByText('iPhone 17 256 GB (new) saved on this device.')).toBeInTheDocument()
+
+    const stored = JSON.parse(window.localStorage.getItem(SAVED_STORAGE_KEY) ?? '{}')
+    expect(stored.products).toHaveLength(1)
+    expect(stored.products[0]).toMatchObject({
+      id: 'phone:iPhone 17|256 GB|new',
+      category: 'phone',
+      key: 'iPhone 17|256 GB|new',
+      model: 'iPhone 17',
+      variant: '256 GB',
+      condition: 'new',
+      lastPriceCentimes: 999_000,
+      lastPriceObservedAt: '2026-12-31T11:00:41+00:00',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await user.click(
+      within(new256Card).getByRole('button', {
+        name: 'Remove iPhone 17 256 GB (new) from saved items',
+      }),
+    )
+    expect(
+      within(new256Card).getByRole('button', { name: 'Save iPhone 17 256 GB (new)' }),
+    ).toHaveAttribute('aria-pressed', 'false')
+    expect(JSON.parse(window.localStorage.getItem(SAVED_STORAGE_KEY) ?? '{}').products).toEqual(
+      [],
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves and removes the active search with all filters without calling the API again', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(mockJsonResponse(200, sampleResponse))
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+
+    renderPage(
+      '/search?q=iPhone+17&category=phone&condition=new&min=9000&max=11000&shop=Rif&shop=Atlas&sort=highest',
+    )
+    await screen.findAllByRole('article')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await user.click(screen.getByRole('button', { name: 'Save search for “iPhone 17”' }))
+    const removeButton = screen.getByRole('button', {
+      name: 'Remove search for “iPhone 17” from saved items',
+    })
+    expect(removeButton).toHaveAttribute('aria-pressed', 'true')
+    expect(removeButton).toHaveTextContent('Search saved')
+    expect(await screen.findByText('search for “iPhone 17” saved on this device.')).toBeInTheDocument()
+
+    const stored = JSON.parse(window.localStorage.getItem(SAVED_STORAGE_KEY) ?? '{}')
+    expect(stored.searches).toHaveLength(1)
+    expect(stored.searches[0]).toMatchObject({
+      id: '/search?q=iPhone+17&category=phone&condition=new&min=9000&max=11000&shop=Atlas&shop=Rif&sort=highest',
+      q: 'iPhone 17',
+      category: 'phone',
+      condition: 'new',
+      minPriceCentimes: 900_000,
+      maxPriceCentimes: 1_100_000,
+      shops: ['Atlas', 'Rif'],
+      sort: 'highest',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await user.click(removeButton)
+    expect(screen.getByRole('button', { name: 'Save search for “iPhone 17”' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    expect(JSON.parse(window.localStorage.getItem(SAVED_STORAGE_KEY) ?? '{}').searches).toEqual(
+      [],
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a browser storage quota failure without changing saved status', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(mockJsonResponse(200, sampleResponse))
+    vi.stubGlobal('fetch', fetchMock)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage is full.', 'QuotaExceededError')
+    })
+    const user = userEvent.setup()
+
+    renderPage()
+    const cards = await screen.findAllByRole('article')
+    const new256Card = cards.find(
+      (card) => card.textContent?.includes('New') && card.textContent?.includes('256 GB'),
+    )!
+    const saveButton = within(new256Card).getByRole('button', {
+      name: 'Save iPhone 17 256 GB (new)',
+    })
+
+    await user.click(saveButton)
+
+    expect(saveButton).toHaveAttribute('aria-pressed', 'false')
+    expect(
+      await screen.findByText(/browser storage is full\. remove a saved item and try again\./i),
+    ).toBeInTheDocument()
+    expect(window.localStorage.getItem(SAVED_STORAGE_KEY)).toBeNull()
+    expect(setItem).toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

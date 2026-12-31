@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { reloadSavedStorageForTests } from './services/savedStorage'
 
 function openAt(path: string) {
   window.history.replaceState({}, '', path)
@@ -219,13 +220,120 @@ describe('App routes and shared layout', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('shows the Phase 6 saved-search placeholder instead of fake saved data', () => {
+  it('renders the saved page with device-storage empty states and no API call', () => {
     openAt('/saved')
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/arrive in phase 6/i)
-    expect(screen.getByRole('main')).toHaveTextContent('localStorage')
-    expect(screen.getByRole('main')).toHaveTextContent('No search is saved in this build')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Saved on this device.')
+    expect(screen.getByRole('main')).toHaveTextContent('local storage')
+    expect(screen.getByText('No saved products yet.')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /products/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /searches/i })).toBeInTheDocument()
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('saves a product and search, keeps status on the product page and persists to /saved after reload', async () => {
+    const key = 'iPhone 17|256 GB|new'
+    const checked = '2026-12-31T11:00:41+00:00'
+    const searchResponse = {
+      mode: 'demo',
+      sources: [{ name: 'Rif', status: 'ok' }],
+      groups: [
+        {
+          model: 'iPhone 17',
+          variant: '256 GB',
+          condition: 'new',
+          key,
+          offers: [{ shop: 'Rif', title: 'iPhone 17 256 GB', centimes: 999_000, url: null }],
+        },
+      ],
+      checked,
+    }
+    const detail = {
+      key,
+      model: 'iPhone 17',
+      variant: '256 GB',
+      condition: 'new',
+      mode: 'demo',
+      offers: [{ shop: 'Rif', centimes: 999_000, observed_at: checked, url: null }],
+      checked,
+    }
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+      const body = url.startsWith('/api/search')
+        ? searchResponse
+        : url.startsWith('/api/product')
+          ? detail
+          : []
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue(body),
+      } as unknown as Response)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+
+    const view = openAt('/search?q=iPhone+17&category=phone&condition=all')
+    const card = await screen.findByRole('article')
+
+    await user.click(
+      within(card).getByRole('button', { name: 'Save iPhone 17 256 GB (new)' }),
+    )
+    expect(
+      within(card).getByRole('button', {
+        name: 'Remove iPhone 17 256 GB (new) from saved items',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'Save search for “iPhone 17”' }))
+    expect(
+      screen.getByRole('button', {
+        name: 'Remove search for “iPhone 17” from saved items',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(await screen.findByRole('link', { name: 'Saved items, 2 saved' })).toBeInTheDocument()
+
+    const productLink = within(card).getByRole('link', {
+      name: /view product details for iphone 17 256 gb new/i,
+    })
+    await user.click(productLink)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'iPhone 17' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: 'Remove iPhone 17 256 GB (new) from saved items',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('link', { name: 'Saved items, 2 saved' }))
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/saved')
+    })
+    expect(screen.getByRole('tab', { name: /products/i })).toHaveTextContent('1')
+    expect(screen.getByRole('tab', { name: /searches/i })).toHaveTextContent('1')
+    expect(screen.getByRole('heading', { level: 3, name: 'iPhone 17' })).toBeInTheDocument()
+    expect(screen.getByText(/saved price snapshot only/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: /searches/i }))
+    expect(
+      screen.getByRole('heading', { level: 3, name: '“iPhone 17”' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /repeat search/i })).toHaveAttribute(
+      'href',
+      '/search?q=iPhone+17&category=phone&condition=all',
+    )
+
+    const callsBeforeReload = fetchMock.mock.calls.length
+    view.unmount()
+    reloadSavedStorageForTests()
+    openAt('/saved')
+
+    expect(screen.getByRole('heading', { level: 3, name: 'iPhone 17' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /searches/i })).toHaveTextContent('1')
+    expect(fetchMock).toHaveBeenCalledTimes(callsBeforeReload)
+    expect(
+      fetchMock.mock.calls.filter(([input]) => String(input).startsWith('/api/search')),
+    ).toHaveLength(1)
   })
 
   it('renders a not-found page for unknown routes', () => {

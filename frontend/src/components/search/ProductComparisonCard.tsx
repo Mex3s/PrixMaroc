@@ -1,16 +1,25 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { CATEGORY_META } from '../../data/categories'
+import { useSavedItems } from '../../hooks/useSavedItems'
+import {
+  addSavedProduct,
+  removeSavedProduct,
+} from '../../services/savedStorage'
 import type { Category } from '../../types/api'
 import { formatMad, formatOfferCount } from '../../utils/format'
 import { buildProductUrl, isApprovedOfferUrl } from '../../utils/product'
+import { makeSavedProductId } from '../../utils/saved'
 import type { ComparedGroup } from '../../utils/searchFilters'
+import { BookmarkButton } from '../saved/BookmarkButton'
 
 interface ProductComparisonCardProps {
   group: ComparedGroup
   category: Category
   index: number
   returnTo: string
+  /** Timestamp of the search response that supplied these prices. */
+  checkedAt: string
 }
 
 export function ProductComparisonCard({
@@ -18,9 +27,31 @@ export function ProductComparisonCard({
   category,
   index,
   returnTo,
+  checkedAt,
 }: ProductComparisonCardProps) {
   const meta = CATEGORY_META[category]
   const isNew = group.condition === 'new'
+  const savedItems = useSavedItems()
+  const savedProductId = makeSavedProductId(category, group.key)
+  const isSaved = savedItems.data.products.some(
+    (product) => product.id === savedProductId,
+  )
+
+  function saveProduct() {
+    return addSavedProduct({
+      category,
+      key: group.key,
+      model: group.model,
+      variant: group.variant,
+      condition: group.condition,
+      lastPriceCentimes: group.startingPriceCentimes,
+      lastPriceObservedAt: checkedAt,
+    })
+  }
+
+  function removeProduct() {
+    return removeSavedProduct(savedProductId)
+  }
 
   return (
     <article className="relative overflow-hidden rounded-[4px] border border-line bg-white transition-[border-color] duration-300 ease-signal hover:border-ink/35">
@@ -45,6 +76,15 @@ export function ProductComparisonCard({
           decoding="async"
           className="h-[124px] w-auto max-w-[72%] object-contain md:h-[136px]"
         />
+
+        <div className="absolute bottom-3 right-3 z-10">
+          <BookmarkButton
+            saved={isSaved}
+            itemLabel={`${group.model} ${group.variant} (${group.condition})`}
+            onSave={saveProduct}
+            onRemove={removeProduct}
+          />
+        </div>
       </div>
 
       <div className="p-5 md:p-6">

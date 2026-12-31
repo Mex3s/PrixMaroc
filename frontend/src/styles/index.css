@@ -294,8 +294,30 @@
   --reveal-delay: 300ms;
 }
 
+@keyframes bookmark-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  45% {
+    transform: scale(1.22);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.bookmark-pop {
+  animation: bookmark-pop 240ms var(--ease-signal);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal {
+    animation: none;
+  }
+
+  .bookmark-pop {
     animation: none;
   }
 }

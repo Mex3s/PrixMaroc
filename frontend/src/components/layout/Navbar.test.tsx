@@ -13,7 +13,7 @@ function renderNavbar() {
 }
 
 describe('Navbar', () => {
-  it('renders the primary category links, saved searches and search access', () => {
+  it('renders the primary category links, saved items and search access', () => {
     renderNavbar()
 
     expect(screen.getByRole('link', { name: 'PRIX/MAROC — home' })).toHaveAttribute('href', '/')
@@ -29,7 +29,7 @@ describe('Navbar', () => {
       'href',
       '/search?category=TV&condition=all',
     )
-    expect(screen.getByRole('link', { name: 'Saved searches' })).toHaveAttribute('href', '/saved')
+    expect(screen.getByRole('link', { name: 'Saved items' })).toHaveAttribute('href', '/saved')
     expect(screen.getByRole('link', { name: 'Search PrixMaroc' })).toHaveAttribute('href', '/#search')
   })
 

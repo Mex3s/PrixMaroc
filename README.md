@@ -24,7 +24,7 @@ If dependencies are already installed, run `python -m uvicorn app:app --reload`.
 
 ## React frontend
 
-The React client lives in `frontend/` and provides the homepage, `/search` comparison results and `/product/:key` product details with retailer comparison and a Recharts price-history chart. Run it alongside FastAPI:
+The React client lives in `frontend/` and provides the homepage, `/search` comparison results, `/product/:key` product details with retailer comparison and a Recharts price-history chart, and `/saved` for products and searches bookmarked in this browser. Saved items are stored only in the browser's `localStorage` on this device; they are never sent to FastAPI or SQLite, and saved prices are labelled snapshots rather than current verified prices. Run it alongside FastAPI:
 
 ```powershell
 Set-Location frontend
@@ -36,7 +36,7 @@ Open http://localhost:5173. See [frontend/README.md](frontend/README.md) for rou
 
 ## How it works
 
-The browser calls GET /api/search with q, category and condition. FastAPI reads up to three CSV files concurrently with independent five-second timeouts. matching.py converts prices to integer centimes and identifies comparable variants. The API sorts each group and saves the query and observations to SQLite. GET /api/history returns the latest 60 observations for a group. GET /api/product is read-only: it looks up the latest recorded offers for a `model|variant|condition` key and enriches approved-mode links from approved CSV catalogues without writing SQLite. The small HTML, CSS and JavaScript preview in web/ lets us test the API directly.
+The browser calls GET /api/search with q, category and condition. FastAPI reads up to three CSV files concurrently with independent five-second timeouts. matching.py converts prices to integer centimes and identifies comparable variants. The API sorts each group and saves the query and observations to SQLite. GET /api/history returns the latest 60 observations for a group. GET /api/product is read-only: it looks up the latest recorded offers for a `model|variant|condition` key and enriches approved-mode links from approved CSV catalogues without writing SQLite. Saved products and saved searches are a frontend-only feature stored in `localStorage`; bookmarking, repeating a saved search or opening `/saved` does not add SQLite writes or extra API calls. The small HTML, CSS and JavaScript preview in web/ lets us test the API directly.
 
 ### Shop data
 

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { NAV_CATEGORIES } from '../../data/categories'
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
+import { useSavedItems } from '../../hooks/useSavedItems'
 import { Logo } from '../ui/Logo'
 
 const desktopLinkClass =
@@ -10,6 +11,11 @@ const desktopLinkClass =
 
 export function Navbar() {
   const location = useLocation()
+  const savedItems = useSavedItems()
+  const savedCount =
+    savedItems.data.products.length + savedItems.data.searches.length
+  const savedAriaLabel =
+    savedCount > 0 ? `Saved items, ${savedCount} saved` : 'Saved items'
   const [menu, setMenu] = useState({ open: false, locationKey: location.key })
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const menuPanelRef = useRef<HTMLDivElement>(null)
@@ -88,9 +94,20 @@ export function Navbar() {
           ))}
           <NavLink
             to="/saved"
+            aria-label={savedAriaLabel}
             className={({ isActive }) => `${desktopLinkClass} ${isActive ? 'text-paper after:scale-x-100' : ''}`}
           >
-            Saved searches
+            <span className="inline-flex items-center gap-1.5">
+              Saved
+              {savedCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="inline-flex min-w-5 items-center justify-center rounded-[3px] bg-accent px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-ink"
+                >
+                  {savedCount}
+                </span>
+              )}
+            </span>
           </NavLink>
         </nav>
 
@@ -148,10 +165,16 @@ export function Navbar() {
                 <NavLink
                   to="/saved"
                   onClick={closeMenu}
+                  aria-label={savedAriaLabel}
                   className="flex items-baseline justify-between gap-4 border-b border-line-dark py-4 font-display text-[1.75rem] font-semibold uppercase leading-none tracking-[-0.035em] text-paper transition-colors hover:text-accent"
                 >
-                  <span>Saved searches</span>
-                  <span aria-hidden="true" className="font-mono text-[10px] font-normal tracking-[0.14em] text-paper/60">04</span>
+                  <span>Saved</span>
+                  <span
+                    aria-hidden="true"
+                    className="font-mono text-[10px] font-normal tracking-[0.14em] text-paper/60"
+                  >
+                    {savedCount} saved
+                  </span>
                 </NavLink>
               </li>
             </ul>

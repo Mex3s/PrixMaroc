@@ -3,22 +3,32 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { ProductComparisonCard } from '../components/search/ProductComparisonCard'
 import { SearchFiltersPanel } from '../components/search/SearchFiltersPanel'
+import { BookmarkButton } from '../components/saved/BookmarkButton'
 import { CATEGORY_META } from '../data/categories'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useSavedItems } from '../hooks/useSavedItems'
 import { ApiError, searchProducts } from '../services/api'
 import {
   isAbortError,
   subscribeInFlight,
   type SharedRequest,
 } from '../services/inFlight'
+import {
+  addSavedSearch,
+  removeSavedSearch,
+} from '../services/savedStorage'
 import type {
   Category,
   Condition,
   SearchQuery,
   SearchResponse,
 } from '../types/api'
+import type { SavedSearchInput, SavedWriteFailure } from '../types/saved'
 import { formatOfferCount } from '../utils/format'
+import {
+  buildSavedSearchUrl,
+} from '../utils/saved'
 import { isCategory, isCondition, validateSearchQuery } from '../utils/search'
 import { getCachedSearch, setCachedSearch } from '../utils/searchCache'
 import {
@@ -278,6 +288,52 @@ export default function SearchResultsPage() {
     [activeData, filters],
   )
 
+  const savedItems = useSavedItems()
+  const savedSearchInput = useMemo<SavedSearchInput | null>(() => {
+    if (!canSearch || !category) {
+      return null
+    }
+    return {
+      q,
+      category,
+      condition,
+      minPriceCentimes,
+      maxPriceCentimes,
+      shops: selectedShops,
+      sort,
+    }
+  }, [
+    canSearch,
+    category,
+    q,
+    condition,
+    minPriceCentimes,
+    maxPriceCentimes,
+    selectedShops,
+    sort,
+  ])
+  const savedSearchId = savedSearchInput
+    ? buildSavedSearchUrl(savedSearchInput)
+    : null
+  const isSearchSaved = Boolean(
+    savedSearchId &&
+      savedItems.data.searches.some((search) => search.id === savedSearchId),
+  )
+
+  function saveCurrentSearch() {
+    if (!savedSearchInput) {
+      return { ok: false, reason: 'invalid' as SavedWriteFailure }
+    }
+    return addSavedSearch(savedSearchInput)
+  }
+
+  function removeCurrentSearch() {
+    if (!savedSearchId) {
+      return { ok: false, reason: 'invalid' as SavedWriteFailure }
+    }
+    return removeSavedSearch(savedSearchId)
+  }
+
   function changeCategory(nextCategory: Category) {
     updateParams((params) => {
       params.set('category', nextCategory)
@@ -423,10 +479,23 @@ export default function SearchResultsPage() {
             )}
           </div>
 
-          <Link to="/#search" className="btn btn-outline self-start lg:self-auto">
-            <Search size={16} strokeWidth={2} aria-hidden="true" />
-            {hasQuery ? 'New search' : 'Go to search'}
-          </Link>
+          <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+            {savedSearchInput && (
+              <BookmarkButton
+                saved={isSearchSaved}
+                itemLabel={`search for “${q}”`}
+                onSave={saveCurrentSearch}
+                onRemove={removeCurrentSearch}
+                showLabel
+                saveText="Save search"
+                savedText="Search saved"
+              />
+            )}
+            <Link to="/#search" className="btn btn-outline">
+              <Search size={16} strokeWidth={2} aria-hidden="true" />
+              {hasQuery ? 'New search' : 'Go to search'}
+            </Link>
+          </div>
         </div>
 
         {canSearch && category && (
@@ -610,6 +679,7 @@ export default function SearchResultsPage() {
                         category={category}
                         index={index}
                         returnTo={`${location.pathname}${location.search}`}
+                        checkedAt={activeData.checked}
                       />
                     ))}
                   </div>

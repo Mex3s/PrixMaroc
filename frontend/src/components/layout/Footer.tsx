@@ -40,7 +40,7 @@ export function Footer() {
               ))}
               <li>
                 <Link to="/saved" className={footerLinkClass}>
-                  Saved searches
+                  Saved items
                 </Link>
               </li>
               <li>

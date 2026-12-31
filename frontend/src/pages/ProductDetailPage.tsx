@@ -11,18 +11,25 @@ import {
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { PriceHistoryChart } from '../components/product/PriceHistoryChart'
+import { BookmarkButton } from '../components/saved/BookmarkButton'
 import { CATEGORY_META } from '../data/categories'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useSavedItems } from '../hooks/useSavedItems'
 import { ApiError, getPriceHistory, getProductDetail } from '../services/api'
 import {
   isAbortError,
   subscribeInFlight,
   type SharedRequest,
 } from '../services/inFlight'
+import {
+  addSavedProduct,
+  removeSavedProduct,
+} from '../services/savedStorage'
 import type {
   HistoryObservation,
   ProductDetailResponse,
 } from '../types/api'
+import type { SavedWriteFailure } from '../types/saved'
 import { formatMad, formatOfferCount } from '../utils/format'
 import {
   buildPriceHistory,
@@ -34,6 +41,7 @@ import {
   parseProductKey,
   returnPathFromState,
 } from '../utils/product'
+import { makeSavedProductId } from '../utils/saved'
 import { isCategory } from '../utils/search'
 
 type SettledLoad<T> =
@@ -124,6 +132,13 @@ export default function ProductDetailPage() {
   const detail = detailState.status === 'success' ? detailState.data : null
   const modelName = detail?.model ?? parsedKey?.model ?? ''
   const variantName = detail?.variant ?? parsedKey?.variant ?? ''
+  const savedItems = useSavedItems()
+  const savedProductId =
+    category && parsedKey ? makeSavedProductId(category, key) : null
+  const isSaved = Boolean(
+    savedProductId &&
+      savedItems.data.products.some((product) => product.id === savedProductId),
+  )
 
   usePageTitle(
     parsedKey
@@ -221,6 +236,29 @@ export default function ProductDetailPage() {
     detailState.status === 'error' &&
     detailState.error instanceof ApiError &&
     detailState.error.status === 404
+
+  function saveCurrentProduct() {
+    if (!detail || !category || !parsedKey) {
+      return { ok: false, reason: 'invalid' as SavedWriteFailure }
+    }
+    return addSavedProduct({
+      category,
+      key: detail.key,
+      model: detail.model,
+      variant: detail.variant,
+      condition: detail.condition,
+      lastPriceCentimes: offerComparison.lowestPriceCentimes,
+      lastPriceObservedAt:
+        offerComparison.lowestPriceCentimes === null ? null : detail.checked,
+    })
+  }
+
+  function removeCurrentProduct() {
+    if (!savedProductId) {
+      return { ok: false, reason: 'invalid' as SavedWriteFailure }
+    }
+    return removeSavedProduct(savedProductId)
+  }
 
   return (
     <section className="bg-paper text-ink">
@@ -335,6 +373,29 @@ export default function ProductDetailPage() {
                   {detail.model}
                 </h1>
                 <p className="mt-3 font-mono text-sm leading-relaxed text-muted">{detail.variant}</p>
+
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <BookmarkButton
+                    saved={isSaved}
+                    itemLabel={`${detail.model} ${detail.variant} (${detail.condition})`}
+                    onSave={saveCurrentProduct}
+                    onRemove={removeCurrentProduct}
+                    showLabel
+                    saveText="Save product"
+                    savedText="Saved"
+                    disabled={!category}
+                    disabledReason={
+                      category
+                        ? undefined
+                        : 'Saving needs a category. Open this product from search results.'
+                    }
+                  />
+                  {!category && (
+                    <p className="text-xs leading-relaxed text-muted">
+                      Saving needs a category — open this product from search results.
+                    </p>
+                  )}
+                </div>
 
                 <div className="mt-6 grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
                   <div>

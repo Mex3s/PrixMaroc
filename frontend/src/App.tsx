@@ -3,7 +3,7 @@ import { SiteLayout } from './components/layout/SiteLayout'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
 import ProductDetailPage from './pages/ProductDetailPage'
-import SavedPendingPage from './pages/SavedPendingPage'
+import SavedPage from './pages/SavedPage'
 import SearchResultsPage from './pages/SearchResultsPage'
 
 export default function App() {
@@ -14,7 +14,7 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="search" element={<SearchResultsPage />} />
           <Route path="product/:key" element={<ProductDetailPage />} />
-          <Route path="saved" element={<SavedPendingPage />} />
+          <Route path="saved" element={<SavedPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

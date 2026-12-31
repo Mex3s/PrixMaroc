@@ -3,6 +3,10 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  SAVED_STORAGE_KEY,
+  addSavedProduct,
+} from '../services/savedStorage'
 import type {
   HistoryObservation,
   ProductDetailResponse,
@@ -399,5 +403,73 @@ describe('ProductDetailPage', () => {
     expect(
       screen.getByRole('link', { name: /back to results/i }),
     ).toHaveAttribute('href', '/search')
+    expect(
+      screen.getByRole('button', { name: 'Save iPhone 17 256 GB (new)' }),
+    ).toBeDisabled()
+    expect(screen.getByText(/saving needs a category/i)).toBeInTheDocument()
+    expect(window.localStorage.getItem(SAVED_STORAGE_KEY)).toBeNull()
+  })
+
+  it('saves and removes the product with its latest recorded price snapshot', async () => {
+    const fetchMock = mockApi({})
+    const user = userEvent.setup()
+
+    renderPage()
+    expect(await screen.findByRole('heading', { level: 1, name: 'iPhone 17' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Save iPhone 17 256 GB (new)' }))
+
+    const savedButton = screen.getByRole('button', {
+      name: 'Remove iPhone 17 256 GB (new) from saved items',
+    })
+    expect(savedButton).toHaveAttribute('aria-pressed', 'true')
+    expect(savedButton).toHaveTextContent('Saved')
+    expect(await screen.findByText('iPhone 17 256 GB (new) saved on this device.')).toBeInTheDocument()
+
+    const stored = JSON.parse(window.localStorage.getItem(SAVED_STORAGE_KEY) ?? '{}')
+    expect(stored.products).toHaveLength(1)
+    expect(stored.products[0]).toMatchObject({
+      id: 'phone:iPhone 17|256 GB|new',
+      category: 'phone',
+      key,
+      model: 'iPhone 17',
+      variant: '256 GB',
+      condition: 'new',
+      lastPriceCentimes: 999_000,
+      lastPriceObservedAt: demoDetail.checked,
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    await user.click(savedButton)
+
+    expect(
+      screen.getByRole('button', { name: 'Save iPhone 17 256 GB (new)' }),
+    ).toHaveAttribute('aria-pressed', 'false')
+    expect(JSON.parse(window.localStorage.getItem(SAVED_STORAGE_KEY) ?? '{}').products).toEqual(
+      [],
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows an existing bookmark as saved on the product page', async () => {
+    const result = addSavedProduct({
+      category: 'phone',
+      key,
+      model: 'iPhone 17',
+      variant: '256 GB',
+      condition: 'new',
+      lastPriceCentimes: 999_000,
+      lastPriceObservedAt: demoDetail.checked,
+    })
+    expect(result).toEqual({ ok: true })
+    mockApi({})
+
+    renderPage()
+    expect(await screen.findByRole('heading', { level: 1, name: 'iPhone 17' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: 'Remove iPhone 17 256 GB (new) from saved items',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true')
   })
 })
