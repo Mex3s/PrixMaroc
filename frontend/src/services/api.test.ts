@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SearchResponse } from '../types/api'
-import { ApiError, getPriceHistory, searchProducts } from './api'
+import { ApiError, getPriceHistory, getProductDetail, searchProducts } from './api'
 
 function mockResponse(status: number, body: unknown): Response {
   return {
@@ -192,6 +192,83 @@ describe('searchProducts', () => {
     await expect(
       searchProducts({ q: 'unknown', category: 'phone', condition: 'all' }),
     ).resolves.toMatchObject({ groups: [] })
+  })
+})
+
+describe('getProductDetail', () => {
+  const detailBody = {
+    key: 'iPhone 17|256 GB|new',
+    model: 'iPhone 17',
+    variant: '256 GB',
+    condition: 'new',
+    mode: 'demo',
+    offers: [
+      {
+        shop: 'Rif',
+        centimes: 999_000,
+        observed_at: '2026-12-31T11:00:41+00:00',
+        url: null,
+      },
+    ],
+    checked: '2026-12-31T11:00:41+00:00',
+  }
+
+  it('encodes the key and optional category', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(mockResponse(200, detailBody))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      getProductDetail('iPhone 17|256 GB|new', { category: 'phone' }),
+    ).resolves.toEqual(detailBody)
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/product?key=iPhone+17%7C256+GB%7Cnew&category=phone',
+      expect.objectContaining({ headers: { Accept: 'application/json' } }),
+    )
+  })
+
+  it('omits category when it is not supplied', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(mockResponse(200, detailBody))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await getProductDetail('iPhone 17|256 GB|new')
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/product?key=iPhone+17%7C256+GB%7Cnew',
+      expect.objectContaining({ headers: { Accept: 'application/json' } }),
+    )
+  })
+
+  it('raises ApiError when the product response does not match the contract', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        mockResponse(200, {
+          ...detailBody,
+          offers: [{ shop: 'Rif', centimes: '999000', observed_at: 'x', url: null }],
+        }),
+      ),
+    )
+
+    await expect(getProductDetail('iPhone 17|256 GB|new')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 200,
+      message: 'The API returned an unreadable response.',
+    })
+  })
+
+  it('surfaces a 404 FastAPI detail', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        mockResponse(404, { detail: 'No recorded observations for this product.' }),
+      ),
+    )
+
+    await expect(getProductDetail('iPhone 17|1 TB|new')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 404,
+      detail: 'No recorded observations for this product.',
+    })
   })
 })
 

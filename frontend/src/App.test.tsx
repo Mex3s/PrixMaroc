@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
@@ -34,18 +35,178 @@ describe('App routes and shared layout', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('shows the Phase 4 review gate with the passed search contract and makes no request', () => {
+  it('renders the search results route with the passed search contract and fetches once', async () => {
+    const responseBody = {
+      mode: 'demo',
+      sources: [{ name: 'Atlas', status: 'ok' }],
+      groups: [
+        {
+          model: 'ThinkPad T14 Gen 3',
+          variant: 'i5 / 16 GB / 512 GB',
+          condition: 'used',
+          key: 'ThinkPad T14 Gen 3|i5 / 16 GB / 512 GB|used',
+          offers: [
+            { shop: 'Atlas', title: 'Lenovo ThinkPad T14 Gen 3', centimes: 465_000, url: null },
+          ],
+        },
+      ],
+      checked: '2026-12-31T11:00:41+00:00',
+    }
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue(responseBody),
+    } as unknown as Response)
+    vi.stubGlobal('fetch', fetchMock)
+
     openAt('/search?q=ThinkPad+T14&category=laptop&condition=used')
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/search is wired/i)
-    const main = screen.getByRole('main')
-    expect(main).toHaveTextContent('Phase 4 review gate')
-    expect(main).toHaveTextContent('ThinkPad T14')
-    expect(main).toHaveTextContent('Laptops')
-    expect(main).toHaveTextContent('Used')
-    expect(main).toHaveTextContent(/no price observations were recorded/i)
-    expect(document.title).toBe('Search · PrixMaroc')
-    expect(fetch).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/thinkpad t14/i)
+    expect(await screen.findByRole('article')).toHaveTextContent('ThinkPad T14 Gen 3')
+    expect(screen.getByRole('article')).toHaveTextContent('4,650 MAD')
+    expect(document.title).toBe('Search · ThinkPad T14 · PrixMaroc')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/search?q=ThinkPad+T14&category=laptop&condition=used',
+      expect.objectContaining({ headers: { Accept: 'application/json' } }),
+    )
+  })
+
+  it('opens product details from a direct URL without calling /api/search', async () => {
+    const key = 'iPhone 17|256 GB|new'
+    const detail = {
+      key,
+      model: 'iPhone 17',
+      variant: '256 GB',
+      condition: 'new',
+      mode: 'demo',
+      offers: [
+        {
+          shop: 'Rif',
+          centimes: 999_000,
+          observed_at: '2026-12-31T11:00:41+00:00',
+          url: null,
+        },
+        {
+          shop: 'Atlas',
+          centimes: 1_049_000,
+          observed_at: '2026-12-31T11:00:41+00:00',
+          url: null,
+        },
+      ],
+      checked: '2026-12-31T11:00:41+00:00',
+    }
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+      if (url.startsWith('/api/product')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: vi.fn().mockResolvedValue(detail),
+        } as unknown as Response)
+      }
+      if (url.startsWith('/api/history')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: vi.fn().mockResolvedValue([]),
+        } as unknown as Response)
+      }
+      return Promise.reject(new Error(`Unexpected request: ${url}`))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    openAt(`/product/${encodeURIComponent(key)}?category=phone`)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'iPhone 17' })).toBeInTheDocument()
+    expect(screen.getByText('256 GB')).toBeInTheDocument()
+    expect(screen.getByText('No price history yet.')).toBeInTheDocument()
+    expect(document.title).toBe('iPhone 17 256 GB · PrixMaroc')
+    expect(screen.getByRole('link', { name: /back to results/i })).toHaveAttribute(
+      'href',
+      '/search',
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls.some(([input]) => String(input).startsWith('/api/search'))).toBe(
+      false,
+    )
+  })
+
+  it('navigates from search results to details and back with filters and cached results intact', async () => {
+    const key = 'iPhone 17|256 GB|new'
+    const searchPath = '/search?q=iPhone+17&category=phone&condition=all&sort=highest&shop=Rif'
+    const searchResponse = {
+      mode: 'demo',
+      sources: [{ name: 'Rif', status: 'ok' }],
+      groups: [
+        {
+          model: 'iPhone 17',
+          variant: '256 GB',
+          condition: 'new',
+          key,
+          offers: [{ shop: 'Rif', title: 'iPhone 17 256 GB', centimes: 999_000, url: null }],
+        },
+      ],
+      checked: '2026-12-31T11:00:41+00:00',
+    }
+    const detail = {
+      key,
+      model: 'iPhone 17',
+      variant: '256 GB',
+      condition: 'new',
+      mode: 'demo',
+      offers: [
+        {
+          shop: 'Rif',
+          centimes: 999_000,
+          observed_at: '2026-12-31T11:00:41+00:00',
+          url: null,
+        },
+      ],
+      checked: '2026-12-31T11:00:41+00:00',
+    }
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+      const body = url.startsWith('/api/search')
+        ? searchResponse
+        : url.startsWith('/api/product')
+          ? detail
+          : []
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue(body),
+      } as unknown as Response)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+
+    openAt(searchPath)
+    const card = await screen.findByRole('article')
+    expect(within(card).getByText('iPhone 17')).toBeInTheDocument()
+
+    await user.click(
+      within(card).getByRole('link', { name: /view product details for iphone 17 256 gb new/i }),
+    )
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'iPhone 17' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(`/product/${encodeURIComponent(key)}`)
+      expect(window.location.search).toBe('?category=phone')
+    })
+    const backLink = screen.getByRole('link', { name: /back to results/i })
+    expect(backLink).toHaveAttribute('href', searchPath)
+
+    await user.click(backLink)
+
+    expect(await screen.findAllByRole('article')).toHaveLength(1)
+    await waitFor(() => {
+      expect(`${window.location.pathname}${window.location.search}`).toBe(searchPath)
+    })
+    const searchCalls = fetchMock.mock.calls.filter(([input]) =>
+      String(input).startsWith('/api/search'),
+    )
+    expect(searchCalls).toHaveLength(1)
   })
 
   it('explains an invalid search query without contacting the backend', () => {

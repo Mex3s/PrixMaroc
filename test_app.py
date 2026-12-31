@@ -47,6 +47,64 @@ def test_validation(client):
     assert not client.get("/api/search?q=doesnotexist").json()["groups"]
 
 
+def test_product_details_are_read_only(client):
+    search = client.get("/api/search", params={"q": "iphone 17", "condition": "all"}).json()
+    group = next(item for item in search["groups"] if item["variant"] == "256 GB" and item["condition"] == "new")
+    import sqlite3
+    with sqlite3.connect(app.DB) as con:
+        before = (con.execute("SELECT COUNT(*) FROM searches").fetchone()[0],
+                  con.execute("SELECT COUNT(*) FROM observations").fetchone()[0])
+    detail = client.get("/api/product", params={"key": group["key"], "category": "phone"})
+    history = client.get("/api/history", params={"key": group["key"]})
+    with sqlite3.connect(app.DB) as con:
+        after = (con.execute("SELECT COUNT(*) FROM searches").fetchone()[0],
+                 con.execute("SELECT COUNT(*) FROM observations").fetchone()[0])
+    assert detail.status_code == 200 and history.status_code == 200
+    data = detail.json()
+    assert data["key"] == group["key"]
+    assert (data["model"], data["variant"], data["condition"], data["mode"]) == (
+        "iPhone 17", "256 GB", "new", "demo")
+    assert [offer["centimes"] for offer in data["offers"]] == [999000, 1049000, 1070000]
+    assert all(offer["url"] is None for offer in data["offers"])
+    assert data["checked"] == max(offer["observed_at"] for offer in data["offers"])
+    assert before == after
+    assert client.get("/api/product", params={"key": "bad-key"}).status_code == 404
+    assert client.get("/api/product", params={"key": "iPhone 17|1 TB|new"}).status_code == 404
+
+
+def test_product_lookup_does_not_create_the_database_or_tables(client):
+    assert not app.DB.exists()
+    assert client.get("/api/product", params={"key": "iPhone 17|256 GB|new"}).status_code == 404
+    assert not app.DB.exists()
+
+
+def test_product_details_include_only_approved_urls(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(app, "ROOT", tmp_path)
+    monkeypatch.setattr(app, "MODE", "approved")
+    folder = tmp_path / "approved"
+    folder.mkdir()
+    (folder / "Store.csv").write_text(
+        "title,category,condition,price_mad,url\n"
+        "iPhone 17 256GB,phone,new,1234,https://example.org/item\n"
+    )
+    (folder / "Bad.csv").write_text(
+        "title,category,condition,price_mad,url\n"
+        "iPhone 17 256GB,phone,new,1300,http://example.org/not-approved\n"
+    )
+    search = client.get("/api/search", params={"q": "iphone 17"}).json()
+    key = search["groups"][0]["key"]
+    data = client.get("/api/product", params={"key": key, "category": "phone"}).json()
+    assert data["mode"] == "approved"
+    assert data["offers"] == [{
+        "shop": "Store",
+        "centimes": 123400,
+        "observed_at": data["checked"],
+        "url": "https://example.org/item",
+    }]
+    # A direct link without ?category still receives approved HTTPS links.
+    assert client.get("/api/product", params={"key": key}).json()["offers"] == data["offers"]
+
+
 def test_prices():
     assert centimes("9.990,50 DH") == 999050
     assert centimes("9 990,00 Dhs") == centimes("9990 MAD")

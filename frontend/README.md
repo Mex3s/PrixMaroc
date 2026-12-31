@@ -1,6 +1,6 @@
-# PrixMaroc frontend — Phases 1–3
+# PrixMaroc frontend — search, comparison and product history
 
-The React client for PrixMaroc. This phase delivers the design system, routing, navigation and the homepage ready for design review. **The homepage never calls `/api/search`**: that endpoint saves a search row and price observations in SQLite, so it must only run when a user actually searches (Phase 4).
+The React client for PrixMaroc. It delivers the design system, routing, navigation, the homepage, a live `/search` comparison page and a `/product/:key` detail page with a retailer comparison table and Recharts price-history chart backed by FastAPI. **The homepage never calls `/api/search`**: that endpoint saves a search row and price observations in SQLite, so it only runs when a user actually submits a search.
 
 ## Included in this phase
 
@@ -8,12 +8,16 @@ The React client for PrixMaroc. This phase delivers the design system, routing, 
 - Tailwind CSS v4 with local design tokens, three self-hosted font families and shared component styles.
 - Shared layout: skip link, sticky header, desktop navigation, full-height mobile navigation, footer.
 - Homepage: dark hero, functional search form, three editorial category entries, four featured demo variants, “How it works” and footer.
-- URL contract for future search: `/search?q=...&category=...&condition=...`.
-- Clearly labelled review gates for `/search` (Phase 4) and `/saved` (Phase 6), plus a 404 page.
-- Typed native-`fetch` API client for the existing FastAPI endpoints, with runtime response-shape validation, ready for Phase 4 and later history work.
+- URL contract for search: `/search?q=...&category=...&condition=...`, plus URL-preserved filters for price range, shops and sort order.
+- Search results page with loading, empty, error and retry states, product illustrations, grouped offer comparison, cheapest-offer highlighting, price differences and a responsive mobile filter drawer. Result cards link to the dedicated product route.
+- Product detail route `/product/:key?category=...` with direct URLs, refresh support, preserved search/filter back navigation, product illustration, model/variant/condition, lowest price and highest-lowest spread.
+- Retailer comparison table: shop, price, condition, observation date, difference from the lowest price, all tied lowest offers highlighted, approved HTTPS retailer links only and clear demo-offer labels.
+- Price history section using `GET /api/history` and Recharts: one line per retailer, UTC-labelled observation dates, MAD tooltips, historical minimum/maximum and latest check, explicit empty and single-observation states, and no fabricated or interpolated points.
+- A clearly labelled `/saved` review gate and a 404 page.
+- Typed native-`fetch` API client for `/api/search`, `/api/history` and the read-only `/api/product` endpoint, with runtime response-shape validation, shared in-flight request deduplication and a short-lived search response cache.
 - Focused Vitest + Testing Library tests, ESLint, strict typecheck and production build.
 
-No backend files and no files under `web/` were changed.
+The only backend change is the minimal read-only `GET /api/product` endpoint added in `app.py` with tests in `test_app.py`, so direct product URLs and refreshes can load product metadata and latest offers without calling `/api/search` or writing SQLite. No files under `web/` were changed.
 
 ## Requirements
 
@@ -88,8 +92,9 @@ conda run -n prixmaroc python -m pytest -q
 | Route | Current behaviour |
 | --- | --- |
 | `/` | Complete homepage. The search form validates locally and navigates to `/search` with query parameters. No API request is made. |
-| `/search?q=...&category=...&condition=...` | Phase 4 review gate. Shows the received URL values, explains that no request or observation was recorded, and links back to the homepage. |
-| `/search?category=...` | Phase 4 review gate for category navigation. The backend requires a non-empty `q`, so category-only browsing is deferred to the results phase. |
+| `/search?q=...&category=...&condition=...` | Live results from `GET /api/search`, ordered lowest price by default, with local category/condition/price/shop filters, sorting, cheapest-offer highlights and URL state. Cards open the product detail route. |
+| `/search?category=...` | Prompt to start with a model because the backend requires a non-empty `q`. No request is sent. |
+| `/product/:key?category=...` | Product details from read-only `GET /api/product` plus recorded price history from `GET /api/history`. Supports direct links/refresh, retailer comparison and the Recharts history chart. Back returns to the previous search URL when present, otherwise `/search`. |
 | `/saved` | Phase 6 review gate explaining the planned `localStorage` saved-search flow. No fake saved data is shown. |
 | Any other path | 404 page with a link home. |
 
@@ -104,19 +109,22 @@ frontend/
 │  ├─ components/
 │  │  ├─ home/                    Hero, hero device stage, categories, how-it-works
 │  │  ├─ layout/                  Navbar, SiteLayout, Footer
+│  │  ├─ product/                 Recharts price-history chart and tooltip
 │  │  ├─ products/                Featured products section and product card
-│  │  ├─ search/                  Homepage search form
+│  │  ├─ search/                  Homepage search form, filter panel and comparison card
 │  │  └─ ui/                      Logo, SectionIntro
 │  ├─ data/
 │  │  ├─ categories.ts            Category labels, navigation links, illustration metadata
 │  │  └─ demoCatalog.ts           Typed static snapshot of the featured demo CSV rows
-│  ├─ hooks/                      useBodyScrollLock, usePageTitle
-│  ├─ pages/                      HomePage and the review-gate/404 pages
-│  ├─ services/api.ts             Typed GET /api/search and GET /api/history client
+│  ├─ hooks/                      useBodyScrollLock, usePageTitle, usePrefersReducedMotion
+│  ├─ pages/                      HomePage, SearchResultsPage, ProductDetailPage and the saved/404 pages
+│  ├─ services/
+│  │  ├─ api.ts                   Typed GET /api/search, /api/history and read-only /api/product client
+│  │  └─ inFlight.ts              Shared in-flight request deduplication helper
 │  ├─ styles/index.css            Tailwind import, design tokens, base and component styles
-│  ├─ test/setup.ts               Testing Library cleanup/setup
+│  ├─ test/setup.ts               Testing Library cleanup/setup and search-cache reset
 │  ├─ types/api.ts                API response and query contracts
-│  ├─ utils/                      MAD formatting, search validation and URL builders
+│  ├─ utils/                      MAD formatting, search validation/filters, product and price-history helpers, search cache
 │  ├─ App.tsx                     Router and route table
 │  └─ main.tsx                    Font imports, stylesheet, React root
 ├─ index.html
@@ -129,51 +137,59 @@ frontend/
 1. **Entry point** — `src/main.tsx` imports the local Fontsource CSS files and `src/styles/index.css`, then mounts `<App />` inside `StrictMode`.
 2. **Routing** — `src/App.tsx` uses `BrowserRouter`. All routes render inside `SiteLayout`, which supplies the skip link, `Navbar`, `<main id="main-content">` and `Footer`. `SiteLayout` scrolls to the top when the pathname changes.
 3. **Page composition** — `HomePage` renders `HeroSection`, `CategoryShowcase`, `FeaturedProductsSection` and `HowItWorks`. Presentational sections receive data from small typed modules rather than fetching directly.
-4. **Search flow (Phase 3)** — `HomeSearchForm` validates the input against the same basic contract as FastAPI, then calls `navigate(buildSearchUrl(...))`. The `/search` page reads the parameters from the URL and displays the review gate. No network request is made.
-5. **Future API flow** — `services/api.ts` already wraps `GET /api/search` and `GET /api/history` with URL encoding, runtime contract validation, FastAPI `detail` extraction, network-error wrapping and `AbortSignal` support (including aborts while reading a response body). Phase 4 will call `searchProducts()` from the real search page and render loading, error, source-status, empty and grouped-offer states.
-6. **State** — Only local component state is used (`HomeSearchForm`, `Navbar`). There is no Redux, Zustand or server-state cache in this phase.
-7. **Styling** — Design tokens live in `src/styles/index.css` under `@theme static` and are consumed by Tailwind utilities (`bg-ink`, `text-paper`, `font-display`, etc.) or CSS variables. The palette follows the brief: ink, paper, white, orange accent, graphite, muted grey, line, success green.
-8. **Fonts and illustrations** — Space Grotesk, Inter and IBM Plex Mono are bundled from local `@fontsource` packages; no Google Fonts or remote asset requests are made. Device artwork is original SVG under `src/assets/devices/`.
-9. **Homepage demo data** — `src/data/demoCatalog.ts` is a hand-mirrored, clearly labelled snapshot of the fictional CSV catalogues in `../demo/`. Keeping it static prevents page views from writing search history. `src/data/demoCatalog.test.ts` reads the real CSV files, mirrors the relevant rules in `matching.py`, and fails if prices or offer counts drift.
-10. **Accessibility** — Semantic landmarks and headings, a functional skip link, labelled form fields, inline error announcement, visible focus styles, keyboard-operable mobile navigation with focus movement and `Escape` restoration, body scroll lock, reduced-motion support and contrast-checked colours are included.
+4. **Search flow** — `HomeSearchForm` validates the input against the same basic contract as FastAPI, then calls `navigate(buildSearchUrl(...))`. `SearchResultsPage` reads `q`, `category`, `condition`, `min`, `max`, `shop` and `sort` from the URL, calls `GET /api/search` once per active query and filters/sorts offers locally without extra API requests or SQLite writes. A two-minute in-memory response cache and shared in-flight map prevent duplicate StrictMode requests and avoid re-running `/api/search` when returning from a product page.
+5. **Product detail flow** — Search cards link to `/product/:key?category=...` with router state carrying the previous search URL. `ProductDetailPage` parses the `model|variant|condition` key, calls read-only `GET /api/product` and `GET /api/history` in parallel (never `/api/search`), and renders loading skeletons, retryable errors, the comparison table, and the chart. Direct URLs and refreshes work without router state; the back link falls back to `/search`.
+6. **API flow** — `services/api.ts` wraps `GET /api/search`, `GET /api/history` and `GET /api/product` with URL encoding, runtime contract validation, FastAPI `detail` extraction, network-error wrapping and `AbortSignal` support (including aborts while reading a response body). Both pages share in-flight equal requests to avoid duplicate StrictMode/effect calls.
+7. **Chart flow** — `utils/priceHistory.ts` groups real observations by UTC check timestamp, sorts them chronologically and leaves missing shop checks as `null` gaps. `PriceHistoryChart` uses Recharts `LineChart` with one line per retailer, `connectNulls={false}`, MAD tooltips, and disables line animation when the user prefers reduced motion.
+8. **State** — Component state plus URL search parameters; there is no Redux, Zustand or global server-state cache. The search response cache is deliberately small and in-memory only.
+9. **Styling** — Design tokens live in `src/styles/index.css` under `@theme static` and are consumed by Tailwind utilities (`bg-ink`, `text-paper`, `font-display`, etc.) or CSS variables. The palette follows the brief: ink, paper, white, orange accent, graphite, muted grey, line, success green.
+10. **Fonts and illustrations** — Space Grotesk, Inter and IBM Plex Mono are bundled from local `@fontsource` packages; no Google Fonts or remote asset requests are made. Device artwork is original SVG under `src/assets/devices/`. Product detail pages reuse the matching category illustration when `category` is present and show a neutral fallback otherwise.
+11. **Homepage demo data** — `src/data/demoCatalog.ts` is a hand-mirrored, clearly labelled snapshot of the fictional CSV catalogues in `../demo/`. Keeping it static prevents page views from writing search history. `src/data/demoCatalog.test.ts` reads the real CSV files, mirrors the relevant rules in `matching.py`, and fails if prices or offer counts drift.
+12. **Accessibility** — Semantic landmarks and headings, a functional skip link, labelled form fields, inline error announcement, visible focus styles, keyboard-operable mobile navigation with focus movement and `Escape` restoration, body scroll lock, reduced-motion support and contrast-checked colours are included. The chart exposes an accessible image role/name, and the comparison table uses caption/header scopes with a horizontal scroll container on narrow screens.
 
 ## Tests
 
-`npm test` runs 8 test files / 40 tests covering:
+`npm test` runs 14 test files / 101 tests (plus 2 skipped live-integration tests unless explicitly enabled) covering:
 
 - `formatMad` and `formatOfferCount` integer-centime formatting.
 - Search validation and URL helpers.
+- Filter parsing, shop/price/condition filtering, sorting, tied lowest offers and price differences.
 - Static snapshot prices/offer counts against `demo/*.csv`.
-- API client parameter encoding, runtime response validation, FastAPI error details, network failures and abort handling.
+- API client parameter encoding, runtime response validation, FastAPI error details, network failures and abort handling for search, history and product details.
+- Product key parsing/encoding, safe return paths, approved HTTPS URL validation and tied-lowest offer comparison.
+- Price-history grouping, UTC labels, chronological ordering, missing-shop gaps, minimum/maximum, latest check and single/empty observations.
+- Recharts chart rendering states and MAD tooltip content.
+- Search results loading, empty, error/retry, StrictMode request deduplication, URL filter state, card navigation and cache reuse on back navigation, and mobile drawer behaviour.
+- Product page loading/error/retry states, demo labels, approved links, 404 handling, empty/single history states, direct URLs, preserved back link and StrictMode request deduplication.
 - Homepage search validation, error recovery, example chips and navigation.
 - Navbar links, mobile panel state, scroll lock, focus and `Escape`.
 - Homepage sections, featured links and no-API-call guarantee.
-- Layout and routes: homepage, search review gates, invalid query, saved-search placeholder and 404.
+- Layout and routes: homepage, search results, product detail direct URL/navigation/back, invalid query, saved-search placeholder and 404.
 
-With FastAPI on port `8000` and the Vite dev server on port `5173`, the optional live integration test exercises the real API client through the proxy:
+With FastAPI on port `8000` and the Vite dev server on port `5173`, the optional live integration test exercises the real API client through the proxy, including `GET /api/search`, `GET /api/history` and `GET /api/product`:
 
 ```powershell
 $env:RUN_LIVE_API_TESTS = "1"
-$env:VITE_API_BASE_URL = "http://127.0.0.1:5173"
+$env:VITE_API_BASE_URL = "http://localhost:5173"
 npm test -- src/services/api.integration.test.ts
 ```
 
-Phase 3 browser verification was also run against the Vite development server using installed Chrome at 375, 768, 1280, 1440 and 1920 px (plus 320 and 1024 px overflow checks). It confirmed no horizontal overflow, search controls visible above the fold at the five specified widths, lazy illustration loading, working form/navigation/mobile-menu/focus behaviour and reduced-motion fallbacks. An automated axe scan against the running pages reported no WCAG 2.0/2.1/2.2 A/AA violations on the tested views. Browser verification is ad hoc and is not checked into the repository.
+Phase 4 browser verification was run against the running Vite development server with installed Chrome via Playwright: desktop 1440×1000, tablet 768×1024 and mobile 390×844, plus reduced-motion emulation. It checked 27 behaviours including card → product navigation, preserved back link, cached return without another `/api/search`, direct URL refresh, mixed-history chart lines/gaps/tooltips, empty mobile overflow, internal table scrolling, chart fit and zero console/page errors. Phase 3 browser verification also covered 320–1920 px widths and an axe WCAG A/AA scan. Browser verification is ad hoc and is not checked into the repository.
 
 ## Limitations and deliberate boundaries
 
-- `/search` does **not** show results yet. It is a review gate, not a fake results page.
 - `/saved` does not save anything yet. Saved searches belong to Phase 6.
-- There is no product-detail page, price-history chart, comparison state or live retailer data in this phase. Recharts is installed for later history work but is not imported yet.
+- Price history shows search-time observations only. It is not continuous market tracking, verified historical market data or evidence that a current price is available. The page says so explicitly.
+- Product visuals use the existing category illustrations because the API has no per-product image field; direct product URLs without a valid `category` parameter show a neutral fallback.
+- In demo mode all retailer links are disabled and clearly labelled as fictional. In approved mode a link appears only when the latest observation matches an approved catalogue row for that shop, variant, condition and exact price and the URL is valid HTTPS.
 - The featured prices and shops are fictional demo data. The footer and cards label this explicitly.
-- Category navigation points at `/search?category=...`; the backend currently requires `q`, so category-only results require a Phase 4 decision.
+- Category navigation points at `/search?category=...`; the backend currently requires `q`, so category-only browsing is still deferred.
 - The backend still serves the original `web/` prototype at `http://127.0.0.1:8000`. Serving the built React app from FastAPI or a deployment host is not configured in this phase.
-- No global state library, animation library, component framework or remote font/icon service was added.
+- No global state library, animation library, component framework or remote font/icon service was added. Recharts is the only new runtime dependency; the production build currently emits Vite's chunk-size warning because the chart route is bundled eagerly.
 
 ## Next backend/frontend work (after design review)
 
-1. **Phase 4 search results:** call `searchProducts`, render `groups` and `offers`, mark every tied lowest price, display per-source `status`, handle loading/error/empty states, and link to URLs only when `url` is non-null.
-2. **Product detail and recorded observations:** reuse `getPriceHistory(group.key)` and keep the wording clear that history is search-time observations, not continuous market tracking.
-3. **Saved searches (Phase 6):** persist a small typed query list in `localStorage`, then decide whether backend persistence is needed.
-4. **Category browsing:** decide whether category-only browsing sends an empty `q`, uses a dedicated endpoint, or lists supported demo models.
-5. **Before any real deployment:** retailer permissions/feeds, URL allowlists, retention rules, rate limiting, HTTPS, CORS/hosting, and stricter content-security headers.
+1. **Saved searches (Phase 6):** persist a small typed query list in `localStorage`, then decide whether backend persistence is needed.
+2. **Category browsing:** decide whether category-only browsing sends an empty `q`, uses a dedicated endpoint, or lists supported demo models.
+3. **Performance:** consider route-level code splitting for the product/chart page if the bundle warning becomes a deployment concern.
+4. **Before any real deployment:** retailer permissions/feeds, URL allowlists, retention rules, rate limiting, HTTPS, CORS/hosting, and stricter content-security headers.

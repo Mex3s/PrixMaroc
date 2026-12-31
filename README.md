@@ -22,9 +22,21 @@ If dependencies are already installed, run `python -m uvicorn app:app --reload`.
 3. Try iPhone 17 Pro or Galaxy S25. Switch category for Samsung 55DU7000 and ThinkPad T14. The prototype recognizes a deliberately small set of configurations. Unknown items are skipped.
 4. Run `python -m pytest -q` to exercise timeout, history and validation paths without the internet.
 
+## React frontend
+
+The React client lives in `frontend/` and provides the homepage, `/search` comparison results and `/product/:key` product details with retailer comparison and a Recharts price-history chart. Run it alongside FastAPI:
+
+```powershell
+Set-Location frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. See [frontend/README.md](frontend/README.md) for routes, tests, design notes and limitations.
+
 ## How it works
 
-The browser calls GET /api/search with q, category and condition. FastAPI reads up to three CSV files concurrently with independent five-second timeouts. matching.py converts prices to integer centimes and identifies comparable variants. The API sorts each group and saves the query and observations to SQLite. GET /api/history returns the latest 60 observations for a group. The small HTML, CSS and JavaScript preview in web/ lets us test the API before building the planned React client.
+The browser calls GET /api/search with q, category and condition. FastAPI reads up to three CSV files concurrently with independent five-second timeouts. matching.py converts prices to integer centimes and identifies comparable variants. The API sorts each group and saves the query and observations to SQLite. GET /api/history returns the latest 60 observations for a group. GET /api/product is read-only: it looks up the latest recorded offers for a `model|variant|condition` key and enriches approved-mode links from approved CSV catalogues without writing SQLite. The small HTML, CSS and JavaScript preview in web/ lets us test the API directly.
 
 ### Shop data
 

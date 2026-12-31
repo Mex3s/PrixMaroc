@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest'
-import { getPriceHistory, searchProducts } from './api'
+import { getPriceHistory, getProductDetail, searchProducts } from './api'
 
 const runLive = process.env.RUN_LIVE_API_TESTS === '1'
 
@@ -30,6 +30,18 @@ describe.skipIf(!runLive)('live FastAPI integration', () => {
       })
       expect(Number.isInteger(observation.centimes)).toBe(true)
     }
+
+    const detail = await getProductDetail(group!.key, { category: 'phone' })
+    expect(detail.key).toBe(group!.key)
+    expect(detail.model).toBe(group!.model)
+    expect(detail.variant).toBe(group!.variant)
+    expect(detail.condition).toBe(group!.condition)
+    expect(detail.mode).toBe(result.mode)
+    expect(detail.offers.length).toBeGreaterThan(0)
+    expect(detail.offers.map((offer) => offer.centimes).sort((a, b) => a - b)).toEqual(
+      group!.offers.map((offer) => offer.centimes).sort((a, b) => a - b),
+    )
+    expect(new Date(detail.checked).toString()).not.toBe('Invalid Date')
   })
 
   it('surfaces FastAPI validation details as ApiError', async () => {

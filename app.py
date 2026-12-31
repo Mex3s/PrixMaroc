@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.staticfiles import StaticFiles
 
-from matching import centimes, clean, match
+from matching import centimes, clean, identify, match
 
 ROOT = Path(__file__).parent
 MODE = os.getenv("PRIX_MODE", "demo")
@@ -70,6 +70,70 @@ def history_rows(key):
 @app.get("/api/history")
 def history(key: str = Query(min_length=1, max_length=160)):
     return history_rows(key)
+
+
+def approved_url(value):
+    url = (value or "").strip()
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username:
+        return None
+    return url
+
+
+def approved_offer_urls(model, variant, condition, category):
+    """Match latest observations to approved catalogue URLs without writing data."""
+    if MODE != "approved":
+        return {}
+    urls = {}
+    folder = ROOT / "approved"
+    for path in sorted(folder.glob("*.csv")) if folder.is_dir() else []:
+        try:
+            rows = read_feed(path)
+        except (OSError, csv.Error, ValueError):
+            continue
+        for row in rows:
+            try:
+                row_category = row["category"]
+                if row_category not in {"phone", "TV", "laptop"}:
+                    continue
+                if category and row_category != category:
+                    continue
+                if row["condition"] != condition:
+                    continue
+                if identify(row["title"], row_category) != (model, variant):
+                    continue
+                url = approved_url(row["url"])
+                if url:
+                    urls.setdefault((path.stem, centimes(row["price_mad"])), url)
+            except (ValueError, TypeError, AttributeError, KeyError):
+                continue
+    return urls
+
+
+@app.get("/api/product")
+def product(key: str = Query(min_length=1, max_length=160),
+            category: Literal["phone", "TV", "laptop"] | None = None):
+    parts = key.split("|")
+    if len(parts) != 3 or not parts[0] or not parts[1] or parts[2] not in {"new", "used"}:
+        raise HTTPException(404, "Product not found.")
+    model, variant, condition = parts
+    if not DB.exists():
+        raise HTTPException(404, "No recorded observations for this product.")
+    uri = f"{DB.resolve().as_uri()}?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as con:
+        con.row_factory = sqlite3.Row
+        rows = [dict(r) for r in con.execute("""
+            SELECT search_id, shop, price AS centimes, observed_at FROM observations
+            WHERE product=? ORDER BY search_id DESC, price""", (key,))]
+    if not rows:
+        raise HTTPException(404, "No recorded observations for this product.")
+    latest_search_id = rows[0]["search_id"]
+    latest = [row for row in rows if row["search_id"] == latest_search_id]
+    urls = approved_offer_urls(model, variant, condition, category)
+    offers = [dict(shop=row["shop"], centimes=row["centimes"], observed_at=row["observed_at"],
+                   url=urls.get((row["shop"], row["centimes"]))) for row in latest]
+    return dict(key=key, model=model, variant=variant, condition=condition, mode=MODE,
+                offers=offers, checked=max(row["observed_at"] for row in latest))
 
 
 @app.get("/api/search")

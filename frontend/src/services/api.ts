@@ -1,8 +1,11 @@
 import type {
+  Category,
   HistoryObservation,
   Offer,
   OfferCondition,
+  ProductDetailResponse,
   ProductGroup,
+  ProductOffer,
   SearchQuery,
   SearchResponse,
   SourceResult,
@@ -92,6 +95,31 @@ function isHistoryObservation(value: unknown): value is HistoryObservation {
 
 function isHistoryResponse(value: unknown): value is HistoryObservation[] {
   return Array.isArray(value) && value.every(isHistoryObservation)
+}
+
+function isProductOffer(value: unknown): value is ProductOffer {
+  return (
+    isRecord(value) &&
+    typeof value.shop === 'string' &&
+    typeof value.centimes === 'number' &&
+    Number.isInteger(value.centimes) &&
+    typeof value.observed_at === 'string' &&
+    (value.url === null || typeof value.url === 'string')
+  )
+}
+
+function isProductDetailResponse(value: unknown): value is ProductDetailResponse {
+  return (
+    isRecord(value) &&
+    typeof value.key === 'string' &&
+    typeof value.model === 'string' &&
+    typeof value.variant === 'string' &&
+    isOfferCondition(value.condition) &&
+    (value.mode === 'demo' || value.mode === 'approved') &&
+    Array.isArray(value.offers) &&
+    value.offers.every(isProductOffer) &&
+    typeof value.checked === 'string'
+  )
 }
 
 function isAbortError(error: unknown): boolean {
@@ -217,5 +245,24 @@ export function getPriceHistory(
     `/api/history?${params.toString()}`,
     options.signal,
     isHistoryResponse,
+  )
+}
+
+/**
+ * GET /api/product — read-only metadata and latest offers for one recorded
+ * product group. Unlike /api/search it never writes to SQLite.
+ */
+export function getProductDetail(
+  key: string,
+  options: { category?: Category; signal?: AbortSignal } = {},
+): Promise<ProductDetailResponse> {
+  const params = new URLSearchParams({ key })
+  if (options.category) {
+    params.set('category', options.category)
+  }
+  return request<ProductDetailResponse>(
+    `/api/product?${params.toString()}`,
+    options.signal,
+    isProductDetailResponse,
   )
 }

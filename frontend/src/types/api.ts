@@ -52,6 +52,27 @@ export interface HistoryObservation {
   observed_at: string
 }
 
+/** One retailer offer from the latest recorded search for a product variant. */
+export interface ProductOffer {
+  shop: string
+  /** Integer centimes. Convert with formatMad() before displaying. */
+  centimes: number
+  observed_at: string
+  /** Null in demo mode or when no approved HTTPS URL is available. */
+  url: string | null
+}
+
+/** GET /api/product response contract. */
+export interface ProductDetailResponse {
+  key: string
+  model: string
+  variant: string
+  condition: OfferCondition
+  mode: CatalogueMode
+  offers: ProductOffer[]
+  checked: string
+}
+
 /** Validated inputs for GET /api/search. */
 export interface SearchQuery {
   q: string
