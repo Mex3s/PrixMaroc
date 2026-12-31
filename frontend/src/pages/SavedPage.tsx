@@ -11,8 +11,11 @@ import {
   useState,
 } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ProductImage } from '../components/product/ProductImage'
+import { Reveal } from '../components/ui/Reveal'
 import { BookmarkButton } from '../components/saved/BookmarkButton'
 import { CATEGORY_META } from '../data/categories'
+import { resolveProductMedia } from '../media/productMedia'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useSavedItems } from '../hooks/useSavedItems'
@@ -69,30 +72,32 @@ interface SavedProductCardProps {
 function SavedProductCard({ product, onRemove }: SavedProductCardProps) {
   const meta = CATEGORY_META[product.category]
   const isNew = product.condition === 'new'
+  const media = resolveProductMedia(product.category, product.model)
   const itemLabel = `${product.model} ${product.variant} (${product.condition})`
   const remove = () => onRemove(product)
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-[4px] border border-line bg-white">
-      <div className="relative flex h-40 items-center justify-center overflow-hidden border-b border-line bg-paper/60 px-5 pb-4 pt-10">
-        <span className="tech-label absolute left-4 top-4 text-[10px] text-ink/65">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[4px] border border-line bg-white transition-[border-color,box-shadow] duration-300 ease-signal hover:border-ink/35 hover:shadow-[0_16px_34px_rgb(16_16_16_/_0.07)]">
+      <div className="relative flex h-60 items-center justify-center overflow-hidden border-b border-line bg-paper/60 px-3 pt-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_62%,rgb(255_108_47_/_0.09),transparent_60%)] opacity-0 transition-opacity duration-500 ease-signal group-hover:opacity-100"
+        />
+        <span className="tech-label absolute left-4 top-4 z-10 text-[10px] text-ink/65">
           {meta.singular}
         </span>
         <span
-          className={`absolute right-4 top-3.5 rounded-[3px] px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.1em] ${
+          className={`absolute right-4 top-3.5 z-10 rounded-[3px] px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.1em] ${
             isNew ? 'border border-ink/15 bg-white text-ink' : 'bg-ink text-paper'
           }`}
         >
           {isNew ? 'New' : 'Used'}
         </span>
-        <img
-          src={meta.image}
-          alt={meta.imageAlt}
-          width={meta.width}
-          height={meta.height}
-          loading="lazy"
-          decoding="async"
-          className="h-[112px] w-auto max-w-[72%] object-contain"
+        <ProductImage
+          media={media}
+          sizes="(min-width: 1280px) 380px, (min-width: 768px) 46vw, 88vw"
+          className="relative h-full w-full object-contain drop-shadow-[0_14px_16px_rgb(16_16_16_/_0.12)] transition-transform duration-500 ease-signal group-hover:scale-[1.03]"
+          wrapperClassName="h-full w-full [&>picture]:size-full"
         />
       </div>
 
@@ -550,12 +555,13 @@ export default function SavedPage() {
                 </div>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  {products.map((product) => (
-                    <SavedProductCard
-                      key={product.id}
-                      product={product}
-                      onRemove={handleRemoveProduct}
-                    />
+                  {products.map((product, index) => (
+                    <Reveal key={product.id} delay={Math.min(index, 4) * 60} className="h-full">
+                      <SavedProductCard
+                        product={product}
+                        onRemove={handleRemoveProduct}
+                      />
+                    </Reveal>
                   ))}
                 </div>
               )}
@@ -591,12 +597,13 @@ export default function SavedPage() {
                 </div>
               ) : (
                 <div className="grid gap-4 lg:grid-cols-2">
-                  {searches.map((search) => (
-                    <SavedSearchCard
-                      key={search.id}
-                      search={search}
-                      onRemove={handleRemoveSearch}
-                    />
+                  {searches.map((search, index) => (
+                    <Reveal key={search.id} delay={Math.min(index, 4) * 60} className="h-full">
+                      <SavedSearchCard
+                        search={search}
+                        onRemove={handleRemoveSearch}
+                      />
+                    </Reveal>
                   ))}
                 </div>
               )}
@@ -626,7 +633,7 @@ export default function SavedPage() {
           <div
             aria-hidden="true"
             onClick={closeClearDialog}
-            className="absolute inset-0 bg-ink/55"
+            className="modal-backdrop absolute inset-0 bg-ink/55 backdrop-blur-[2px]"
           />
           <div
             ref={dialogRef}
@@ -634,7 +641,7 @@ export default function SavedPage() {
             aria-modal="true"
             aria-labelledby="clear-saved-title"
             aria-describedby="clear-saved-description"
-            className="relative w-full max-w-md rounded-[4px] border border-line bg-paper p-5 shadow-2xl md:p-6"
+            className="modal-panel relative w-full max-w-md rounded-[4px] border border-line bg-paper p-5 shadow-2xl md:p-6"
           >
             <p className="tech-label text-[10px] text-muted">Confirm clear</p>
             <h2

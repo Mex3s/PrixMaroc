@@ -184,7 +184,8 @@ describe('ProductDetailPage', () => {
     expect(screen.getAllByText('9,890 MAD').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('10,700 MAD').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('Latest price')).toBeInTheDocument()
-    expect(screen.getByTestId('price-history-chart')).toBeInTheDocument()
+    // The Recharts chart body loads on demand once observations exist.
+    expect(await screen.findByTestId('price-history-chart', {}, { timeout: 5000 })).toBeInTheDocument()
     expect(document.querySelectorAll('.recharts-line')).toHaveLength(3)
   })
 
@@ -337,7 +338,7 @@ describe('ProductDetailPage', () => {
 
     await user.click(within(alert).getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByTestId('price-history-chart')).toBeInTheDocument()
+    expect(await screen.findByTestId('price-history-chart', {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(historyCalls).toBe(2)
     expect(

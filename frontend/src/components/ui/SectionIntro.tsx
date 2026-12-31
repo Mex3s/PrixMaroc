@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Reveal } from './Reveal'
 
 interface SectionIntroProps {
   headingId?: string
@@ -21,7 +22,7 @@ export function SectionIntro({
   const isDark = tone === 'dark'
 
   return (
-    <div>
+    <Reveal>
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 bg-accent" />
         <span
@@ -50,6 +51,6 @@ export function SectionIntro({
           {description}
         </p>
       </div>
-    </div>
+    </Reveal>
   )
 }

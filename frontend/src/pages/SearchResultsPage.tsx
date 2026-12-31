@@ -4,6 +4,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { ProductComparisonCard } from '../components/search/ProductComparisonCard'
 import { SearchFiltersPanel } from '../components/search/SearchFiltersPanel'
 import { BookmarkButton } from '../components/saved/BookmarkButton'
+import { Reveal } from '../components/ui/Reveal'
 import { CATEGORY_META } from '../data/categories'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -173,6 +174,13 @@ export default function SearchResultsPage() {
       current.category === category &&
       (current.condition === 'all' || current.condition === condition)
     ) {
+      return
+    }
+
+    // Query parameters can change without remounting the route.
+    const cached = getCachedSearch({ q, category, condition })
+    if (cached) {
+      setState({ status: 'success', q, category, ...cached })
       return
     }
 
@@ -432,11 +440,11 @@ export default function SearchResultsPage() {
 
   return (
     <section className="bg-paper text-ink">
-      <div className="shell py-10 md:py-14">
+      <div className="shell py-6 md:py-8">
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className="h-1.5 w-1.5 bg-accent" />
           <span className="tech-label text-muted">
-            {hasQuery ? 'Search results · Live catalogue query' : 'Search results · Start here'}
+            {hasQuery ? 'Search results' : 'Search results · Start here'}
           </span>
         </div>
 
@@ -449,9 +457,8 @@ export default function SearchResultsPage() {
                   <br />
                   a model.
                 </h1>
-                <p className="mt-5 max-w-xl text-base leading-relaxed text-ink/65">
-                  Enter a product name or model on the homepage and choose a category. No request was
-                  sent to the backend.
+                <p className="mt-3 max-w-xl text-base leading-relaxed text-ink/65">
+                  Enter a model name and choose a category to see offers.
                 </p>
               </>
             ) : queryError || categoryError ? (
@@ -462,18 +469,16 @@ export default function SearchResultsPage() {
                   another look.
                 </h1>
                 <p className="mt-5 max-w-xl text-base leading-relaxed text-ink/65">
-                  {queryError ?? categoryError} No request was sent to the backend, so no price
-                  observations were recorded.
+                  {queryError ?? categoryError}
                 </p>
               </>
             ) : (
               <>
-                <h1 className="font-display text-[clamp(2.2rem,5.2vw,4.4rem)] font-semibold uppercase leading-[0.94] tracking-[-0.05em]">
+                <h1 className="font-display text-[clamp(2.2rem,5.2vw,4.4rem)] font-semibold uppercase leading-[0.94] tracking-[-0.05em] [overflow-wrap:anywhere]">
                   Results for “{q}”
                 </h1>
                 <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink/65 md:text-base">
-                  Comparable variants from the configured catalogues. Storage capacities and
-                  conditions stay in separate groups so every offer is compared like-for-like.
+                  Offers are grouped by configuration and condition.
                 </p>
               </>
             )}
@@ -554,7 +559,7 @@ export default function SearchResultsPage() {
                       id="results-sort"
                       value={sort}
                       onChange={(event) => changeSort(event.target.value as SortOrder)}
-                      className={`${selectClass} w-auto min-w-[10.5rem] pr-8`}
+                      className={`${selectClass} appearance-none w-auto min-w-[12rem] pr-10`}
                     >
                       <option value="lowest">Lowest price</option>
                       <option value="highest">Highest price</option>
@@ -573,7 +578,7 @@ export default function SearchResultsPage() {
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
                   <span className="inline-flex items-center gap-2 text-ink">
                     <span aria-hidden="true" className="h-1.5 w-1.5 bg-accent" />
-                    {activeData.mode === 'demo' ? 'Demo data' : 'CSV snapshots'}
+                    {activeData.mode === 'demo' ? 'Demo data' : 'Catalogue snapshots'}
                   </span>
                   <span aria-hidden="true" className="hidden h-3 w-px bg-line sm:block" />
                   <span>
@@ -661,8 +666,7 @@ export default function SearchResultsPage() {
                           No matching offers.
                         </h2>
                         <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
-                          Try another model name or condition. The demo catalogue only recognises a
-                          small set of configurations.
+                          The demo catalogue recognises a limited set of configurations.
                         </p>
                         <Link to="/#search" className="btn btn-dark mt-5">
                           Search another product
@@ -673,14 +677,15 @@ export default function SearchResultsPage() {
                 ) : (
                   <div className="grid gap-4 xl:grid-cols-2">
                     {comparedGroups.map((group, index) => (
-                      <ProductComparisonCard
-                        key={group.key}
-                        group={group}
-                        category={category}
-                        index={index}
-                        returnTo={`${location.pathname}${location.search}`}
-                        checkedAt={activeData.checked}
-                      />
+                      <Reveal key={group.key} delay={Math.min(index, 4) * 60} className="h-full">
+                        <ProductComparisonCard
+                          group={group}
+                          category={category}
+                          index={index}
+                          returnTo={`${location.pathname}${location.search}`}
+                          checkedAt={activeData.checked}
+                        />
+                      </Reveal>
                     ))}
                   </div>
                 )}
@@ -689,8 +694,8 @@ export default function SearchResultsPage() {
               {activeData && (
                 <p className="mt-6 max-w-3xl border-t border-line pt-4 text-xs leading-relaxed text-muted">
                   {activeData.mode === 'demo'
-                    ? 'Fictional shops and prices from the demo catalogues. No live retailer is connected.'
-                    : 'Imported catalogue snapshots. Check the current price on the retailer page before buying.'}
+                    ? 'Fictional shops and prices — no live retailer is connected.'
+                    : 'Catalogue snapshots. Check the price with the retailer before buying.'}
                 </p>
               )}
             </div>
@@ -703,14 +708,14 @@ export default function SearchResultsPage() {
           <div
             aria-hidden="true"
             onClick={closeDrawer}
-            className="absolute inset-0 bg-ink/55"
+            className="drawer-backdrop absolute inset-0 bg-ink/55 backdrop-blur-[2px]"
           />
           <div
             ref={drawerRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="mobile-filters-title"
-            className="absolute inset-y-0 right-0 flex w-full max-w-sm flex-col border-l border-line bg-paper shadow-2xl"
+            className="drawer-panel absolute inset-y-0 right-0 flex w-full max-w-sm flex-col border-l border-line bg-paper shadow-2xl"
           >
             <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
               <div>

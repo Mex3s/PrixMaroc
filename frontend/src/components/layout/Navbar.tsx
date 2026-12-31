@@ -1,5 +1,5 @@
 import { Menu, Search, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { NAV_CATEGORIES } from '../../data/categories'
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
@@ -140,61 +140,94 @@ export function Navbar() {
       </div>
 
       {isOpen && (
-        <div
-          ref={menuPanelRef}
-          id="mobile-navigation"
-          className="fixed inset-x-0 top-[var(--header-height)] z-40 flex h-[calc(100dvh-var(--header-height))] flex-col overflow-y-auto overscroll-contain border-t border-line-dark bg-ink lg:hidden"
-        >
-          <nav aria-label="Mobile primary" className="shell flex flex-1 flex-col py-3">
-            <ul>
-              {NAV_CATEGORIES.map((item, index) => (
-                <li key={item.category}>
-                  <Link
-                    to={item.href}
-                    onClick={closeMenu}
-                    className="flex items-baseline justify-between gap-4 border-b border-line-dark py-4 font-display text-[1.75rem] font-semibold uppercase leading-none tracking-[-0.035em] text-paper transition-colors hover:text-accent"
+        <>
+          <div
+            aria-hidden="true"
+            onClick={closeMenu}
+            className="menu-backdrop fixed inset-0 top-[var(--header-height)] z-30 bg-ink/50 backdrop-blur-[2px] lg:hidden"
+          />
+          <div
+            ref={menuPanelRef}
+            id="mobile-navigation"
+            className="menu-panel fixed inset-x-0 top-[var(--header-height)] z-40 flex h-[calc(100dvh-var(--header-height))] flex-col overflow-y-auto overscroll-contain border-t border-line-dark bg-ink lg:hidden"
+          >
+            <nav aria-label="Mobile primary" className="shell flex flex-1 flex-col py-3">
+              <ul>
+                {NAV_CATEGORIES.map((item, index) => (
+                  <li
+                    key={item.category}
+                    className="menu-item"
+                    style={{ '--menu-index': index } as CSSProperties}
                   >
-                    <span>{item.label}</span>
-                    <span aria-hidden="true" className="font-mono text-[10px] font-normal tracking-[0.14em] text-paper/60">
-                      0{index + 1}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <NavLink
-                  to="/saved"
-                  onClick={closeMenu}
-                  aria-label={savedAriaLabel}
-                  className="flex items-baseline justify-between gap-4 border-b border-line-dark py-4 font-display text-[1.75rem] font-semibold uppercase leading-none tracking-[-0.035em] text-paper transition-colors hover:text-accent"
+                    <Link
+                      to={item.href}
+                      onClick={closeMenu}
+                      className="group/link flex items-baseline justify-between gap-4 border-b border-line-dark py-4 font-display text-[1.75rem] font-semibold uppercase leading-none tracking-[-0.035em] text-paper transition-colors hover:text-accent"
+                    >
+                      <span className="inline-flex items-baseline gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="font-mono text-[10px] font-normal tracking-[0.14em] text-paper/45 transition-colors group-hover/link:text-accent"
+                        >
+                          0{index + 1}
+                        </span>
+                        {item.label}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-paper/50 transition-transform duration-200 ease-signal group-hover/link:translate-x-1"
+                      >
+                        Explore
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+                <li
+                  className="menu-item"
+                  style={{ '--menu-index': NAV_CATEGORIES.length } as CSSProperties}
                 >
-                  <span>Saved</span>
-                  <span
-                    aria-hidden="true"
-                    className="font-mono text-[10px] font-normal tracking-[0.14em] text-paper/60"
+                  <NavLink
+                    to="/saved"
+                    onClick={closeMenu}
+                    aria-label={savedAriaLabel}
+                    className="group/link flex items-baseline justify-between gap-4 border-b border-line-dark py-4 font-display text-[1.75rem] font-semibold uppercase leading-none tracking-[-0.035em] text-paper transition-colors hover:text-accent"
                   >
-                    {savedCount} saved
+                    <span>Saved</span>
+                    <span
+                      aria-hidden="true"
+                      className="font-mono text-[10px] font-normal tracking-[0.14em] text-paper/60"
+                    >
+                      {savedCount} saved
+                    </span>
+                  </NavLink>
+                </li>
+              </ul>
+
+              <Link
+                to="/#search"
+                onClick={closeMenu}
+                className="menu-item btn btn-primary mt-6 w-full"
+                style={{ '--menu-index': NAV_CATEGORIES.length + 1 } as CSSProperties}
+              >
+                <Search size={16} strokeWidth={2} aria-hidden="true" />
+                Search products
+              </Link>
+
+              <div
+                className="menu-item mt-auto pt-10"
+                style={{ '--menu-index': NAV_CATEGORIES.length + 2 } as CSSProperties}
+              >
+                <p className="flex flex-wrap items-center justify-between gap-2 border-t border-line-dark pb-2 pt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-paper/60">
+                  <span className="inline-flex items-center gap-2">
+                    <span aria-hidden="true" className="h-1.5 w-1.5 bg-accent" />
+                    Demo mode
                   </span>
-                </NavLink>
-              </li>
-            </ul>
-
-            <Link to="/#search" onClick={closeMenu} className="btn btn-primary mt-6 w-full">
-              <Search size={16} strokeWidth={2} aria-hidden="true" />
-              Search products
-            </Link>
-
-            <div className="mt-auto pt-10">
-              <p className="flex flex-wrap items-center justify-between gap-2 border-t border-line-dark pb-2 pt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-paper/60">
-                <span className="inline-flex items-center gap-2">
-                  <span aria-hidden="true" className="h-1.5 w-1.5 bg-accent" />
-                  Demo mode
-                </span>
-                <span>Fictional catalogue data</span>
-              </p>
-            </div>
-          </nav>
-        </div>
+                  <span>Fictional catalogue data</span>
+                </p>
+              </div>
+            </nav>
+          </div>
+        </>
       )}
     </header>
   )

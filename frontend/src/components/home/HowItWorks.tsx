@@ -1,4 +1,5 @@
 import { ArrowLeftRight, Search, Store, type LucideIcon } from 'lucide-react'
+import { Reveal } from '../ui/Reveal'
 import { SectionIntro } from '../ui/SectionIntro'
 
 interface Step {
@@ -59,8 +60,10 @@ export function HowItWorks() {
             const isLast = index === STEPS.length - 1
 
             return (
-              <li
+              <Reveal
+                as="li"
                 key={step.number}
+                delay={index * 90}
                 className={`relative pt-7 md:pt-9 ${
                   isFirst
                     ? 'lg:pr-8 xl:pr-12'
@@ -80,7 +83,7 @@ export function HowItWorks() {
                   {step.title}
                 </h3>
                 <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-paper/60">{step.copy}</p>
-              </li>
+              </Reveal>
             )
           })}
         </ol>

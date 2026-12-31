@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" fill="none" role="img" aria-label="Original illustration of the Samsung 55DU7000 television">
+  <defs>
+    <linearGradient id="du7000-frame" x1="130" y1="80" x2="1270" y2="720" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#34363a"/><stop offset="0.3" stop-color="#1b1c1f"/><stop offset="0.65" stop-color="#26282c"/><stop offset="1" stop-color="#101113"/></linearGradient>
+    <linearGradient id="du7000-stand" x1="470" y1="730" x2="930" y2="800" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b3d42"/><stop offset="0.5" stop-color="#1d1e21"/><stop offset="1" stop-color="#111214"/></linearGradient>
+    <linearGradient id="du7000-sky" x1="700" y1="100" x2="700" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#141327"/><stop offset="0.32" stop-color="#3b2038"/><stop offset="0.6" stop-color="#a63f2a"/><stop offset="0.82" stop-color="#ff7a3d"/><stop offset="1" stop-color="#ffb25e"/></linearGradient>
+    <radialGradient id="du7000-sun" cx="0.5" cy="0.5" r="0.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe3a8"/><stop offset="0.55" stop-color="#ffb05e"/><stop offset="0.85" stop-color="#ff6c2f"/><stop offset="1" stop-color="#ff6c2f" stop-opacity="0"/></radialGradient>
+    <linearGradient id="du7000-dune-far" x1="700" y1="470" x2="700" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5a2d34"/><stop offset="1" stop-color="#2a1724"/></linearGradient>
+    <linearGradient id="du7000-dune-mid" x1="700" y1="520" x2="700" y2="720" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3a1f2c"/><stop offset="1" stop-color="#170f1c"/></linearGradient>
+    <linearGradient id="du7000-dune-near" x1="700" y1="600" x2="700" y2="720" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1a1120"/><stop offset="1" stop-color="#090910"/></linearGradient>
+    <linearGradient id="du7000-glass" x1="140" y1="90" x2="700" y2="720" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff" stop-opacity="0.12"/><stop offset="0.4" stop-color="#ffffff" stop-opacity="0.015"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="du7000-panel" x1="190" y1="640" x2="470" y2="700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.14"/></linearGradient>
+    <clipPath id="du7000-screenclip"><rect x="142" y="92" width="1116" height="616" rx="6"/></clipPath>
+    <clipPath id="du7000-sunclip"><circle cx="905" cy="372" r="118"/></clipPath>
+    <filter id="du7000-shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="du7000-sunblur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="46"/></filter>
+  </defs>
+
+  <ellipse cx="700" cy="812" rx="560" ry="34" fill="#000000" fill-opacity="0.32" filter="url(#du7000-shadow)"/>
+
+  <!-- stand -->
+  <rect x="662" y="716" width="76" height="56" rx="8" fill="url(#du7000-stand)"/>
+  <rect x="676" y="722" width="10" height="44" rx="5" fill="#ffffff" fill-opacity="0.1"/>
+  <rect x="468" y="766" width="464" height="26" rx="13" fill="url(#du7000-stand)"/>
+  <rect x="494" y="770" width="412" height="4" rx="2" fill="#ffffff" fill-opacity="0.2"/>
+
+  <!-- panel -->
+  <rect x="130" y="80" width="1140" height="640" rx="16" fill="url(#du7000-frame)"/>
+  <rect x="133" y="83" width="1134" height="634" rx="14" stroke="#ffffff" stroke-opacity="0.2" stroke-width="2"/>
+  <rect x="138" y="88" width="1124" height="624" rx="9" fill="#040405"/>
+  <rect x="142" y="92" width="1116" height="616" rx="6" fill="url(#du7000-sky)"/>
+
+  <g clip-path="url(#du7000-screenclip)">
+    <!-- stars -->
+    <g fill="#ffe9d2">
+      <circle cx="190" cy="122" r="1.2" fill-opacity="0.25"/><circle cx="387" cy="205" r="2.3" fill-opacity="0.55"/><circle cx="584" cy="288" r="3.4000000000000004" fill-opacity="0.35"/><circle cx="781" cy="141" r="1.75" fill-opacity="0.65"/><circle cx="978" cy="224" r="2.85" fill-opacity="0.45"/><circle cx="1175" cy="307" r="1.2" fill-opacity="0.25"/><circle cx="352" cy="160" r="2.3" fill-opacity="0.55"/><circle cx="549" cy="243" r="3.4000000000000004" fill-opacity="0.35"/><circle cx="746" cy="326" r="1.75" fill-opacity="0.65"/><circle cx="943" cy="179" r="2.85" fill-opacity="0.45"/><circle cx="1140" cy="262" r="1.2" fill-opacity="0.25"/><circle cx="317" cy="345" r="2.3" fill-opacity="0.55"/><circle cx="514" cy="198" r="3.4000000000000004" fill-opacity="0.35"/><circle cx="711" cy="281" r="1.75" fill-opacity="0.65"/><circle cx="908" cy="134" r="2.85" fill-opacity="0.45"/><circle cx="1105" cy="217" r="1.2" fill-opacity="0.25"/><circle cx="282" cy="300" r="2.3" fill-opacity="0.55"/><circle cx="479" cy="153" r="3.4000000000000004" fill-opacity="0.35"/><circle cx="676" cy="236" r="1.75" fill-opacity="0.65"/><circle cx="873" cy="319" r="2.85" fill-opacity="0.45"/><circle cx="1070" cy="172" r="1.2" fill-opacity="0.25"/><circle cx="247" cy="255" r="2.3" fill-opacity="0.55"/>
+    </g>
+    <g opacity="0.13" stroke="#ffe9d2" stroke-width="1.6" fill="none">
+      <polygon points="320.0,172.0 331.5,202.3 361.0,189.0 347.7,218.5 378.0,230.0 347.7,241.5 361.0,271.0 331.5,257.7 320.0,288.0 308.5,257.7 279.0,271.0 292.3,241.5 262.0,230.0 292.3,218.5 279.0,189.0 308.5,202.3"/>
+      <polygon points="560.0,140.0 568.0,160.6 588.3,151.7 579.4,172.0 600.0,180.0 579.4,188.0 588.3,208.3 568.0,199.4 560.0,220.0 552.0,199.4 531.7,208.3 540.6,188.0 520.0,180.0 540.6,172.0 531.7,151.7 552.0,160.6"/>
+      <polygon points="1090.0,198.0 1100.3,225.1 1126.8,213.2 1114.9,239.7 1142.0,250.0 1114.9,260.3 1126.8,286.8 1100.3,274.9 1090.0,302.0 1079.7,274.9 1053.2,286.8 1065.1,260.3 1038.0,250.0 1065.1,239.7 1053.2,213.2 1079.7,225.1"/>
+      <polygon points="1210.0,130.0 1216.1,145.2 1231.2,138.8 1224.8,153.9 1240.0,160.0 1224.8,166.1 1231.2,181.2 1216.1,174.8 1210.0,190.0 1203.9,174.8 1188.8,181.2 1195.2,166.1 1180.0,160.0 1195.2,153.9 1188.8,138.8 1203.9,145.2"/>
+      <polygon points="230.0,366.0 236.9,383.4 254.0,376.0 246.6,393.1 264.0,400.0 246.6,406.9 254.0,424.0 236.9,416.6 230.0,434.0 223.1,416.6 206.0,424.0 213.4,406.9 196.0,400.0 213.4,393.1 206.0,376.0 223.1,383.4"/>
+    </g>
+
+    <!-- sun + halo -->
+    <circle cx="905" cy="372" r="170" fill="#ff8a4d" fill-opacity="0.28" filter="url(#du7000-sunblur)"/>
+    <circle cx="905" cy="372" r="118" fill="url(#du7000-sun)"/>
+    <!-- dune ridges -->
+    <path d="M142 560 C 330 486, 520 512, 700 566 C 880 620, 1040 604, 1258 520 V 708 H 142 Z" fill="url(#du7000-dune-far)"/>
+    <path d="M142 610 C 320 564, 500 600, 690 642 C 900 688, 1080 662, 1258 596 V 708 H 142 Z" fill="url(#du7000-dune-mid)"/>
+    <path d="M142 664 C 360 626, 560 672, 760 686 C 960 700, 1120 672, 1258 650 V 708 H 142 Z" fill="url(#du7000-dune-near)"/>
+    <path d="M142 664 C 360 626, 560 672, 760 686 C 960 700, 1120 672, 1258 650" fill="none" stroke="#ff8a4d" stroke-opacity="0.45" stroke-width="2.5"/>
+
+
+    <path d="M142 92 H 760 L 400 708 H 142 Z" fill="url(#du7000-glass)" fill-opacity="0.5"/>
+  </g>
+
+  <rect x="140" y="90" width="1120" height="620" rx="7" stroke="#2a2c30" stroke-width="1.5"/>
+  <circle cx="700" cy="708" r="2.4" fill="#555960"/>
+  <rect x="646" y="705" width="34" height="5" rx="2.5" fill="#0c0d0f"/>
+</svg>

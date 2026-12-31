@@ -22,7 +22,7 @@ describe('PriceHistoryChart', () => {
     expect(screen.queryByTestId('price-history-chart')).not.toBeInTheDocument()
   })
 
-  it('renders a single observation as one point and explains the single check', () => {
+  it('renders a single observation as one point and explains the single check', async () => {
     const { container } = render(
       <PriceHistoryChart
         observations={[
@@ -31,17 +31,19 @@ describe('PriceHistoryChart', () => {
       />,
     )
 
+    // The Recharts body is code-split; wait for it to resolve.
+    expect(await screen.findByTestId('price-history-chart', {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByText(/only one recorded check so far/i)).toBeInTheDocument()
-    expect(screen.getByTestId('price-history-chart')).toBeInTheDocument()
     expect(container.querySelectorAll('.recharts-line')).toHaveLength(1)
     expect(screen.getByText('Rif')).toBeInTheDocument()
   })
 
-  it('renders separate lines for each retailer and leaves missing checks as gaps', () => {
+  it('renders separate lines for each retailer and leaves missing checks as gaps', async () => {
     const { container } = render(
       <PriceHistoryChart observations={[...firstCheck, ...secondCheck]} />,
     )
 
+    expect(await screen.findByTestId('price-history-chart', {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.queryByText(/only one recorded check so far/i)).not.toBeInTheDocument()
     expect(container.querySelectorAll('.recharts-line')).toHaveLength(3)
     expect(container.querySelectorAll('.recharts-line-dot')).toHaveLength(5)

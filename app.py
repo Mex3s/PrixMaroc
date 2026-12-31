@@ -60,7 +60,10 @@ def save(query, groups, timestamp):
 
 
 def history_rows(key):
-    with closing(connect()) as con:
+    if not DB.exists():
+        return []
+    uri = f"{DB.resolve().as_uri()}?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as con:
         con.row_factory = sqlite3.Row
         return [dict(r) for r in con.execute("""
             SELECT shop, price AS centimes, observed_at FROM observations

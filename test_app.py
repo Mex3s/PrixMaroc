@@ -142,3 +142,10 @@ def test_approved_catalogue_isolation(client, monkeypatch, tmp_path):
     assert data["mode"] == "approved"
     assert len(data["groups"][0]["offers"]) == 1
     assert data["groups"][0]["offers"][0]["shop"] == "Store"
+
+
+def test_empty_history_does_not_create_database(client):
+    response = client.get("/api/history", params={"key": "iPhone 17|256 GB|new"})
+    assert response.status_code == 200
+    assert response.json() == []
+    assert not app.DB.exists()

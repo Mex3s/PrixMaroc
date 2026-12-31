@@ -2,6 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { CATEGORY_META } from '../../data/categories'
 import { useSavedItems } from '../../hooks/useSavedItems'
+import { resolveProductMedia } from '../../media/productMedia'
 import {
   addSavedProduct,
   removeSavedProduct,
@@ -11,6 +12,7 @@ import { formatMad, formatOfferCount } from '../../utils/format'
 import { buildProductUrl, isApprovedOfferUrl } from '../../utils/product'
 import { makeSavedProductId } from '../../utils/saved'
 import type { ComparedGroup } from '../../utils/searchFilters'
+import { ProductImage } from '../product/ProductImage'
 import { BookmarkButton } from '../saved/BookmarkButton'
 
 interface ProductComparisonCardProps {
@@ -31,6 +33,7 @@ export function ProductComparisonCard({
 }: ProductComparisonCardProps) {
   const meta = CATEGORY_META[category]
   const isNew = group.condition === 'new'
+  const media = resolveProductMedia(category, group.model)
   const savedItems = useSavedItems()
   const savedProductId = makeSavedProductId(category, group.key)
   const isSaved = savedItems.data.products.some(
@@ -54,27 +57,32 @@ export function ProductComparisonCard({
   }
 
   return (
-    <article className="relative overflow-hidden rounded-[4px] border border-line bg-white transition-[border-color] duration-300 ease-signal hover:border-ink/35">
-      <div className="relative flex h-44 items-center justify-center overflow-hidden border-b border-line bg-paper/60 px-5 pb-4 pt-11">
-        <span className="tech-label absolute left-4 top-4 text-[10px] text-ink/65">
+    <article className="group/card relative overflow-hidden rounded-[4px] border border-line bg-white transition-[border-color,box-shadow,transform] duration-300 ease-signal hover:-translate-y-0.5 hover:border-ink/35 hover:shadow-[0_18px_38px_rgb(16_16_16_/_0.08)]">
+      <div className="relative flex h-60 items-center justify-center overflow-hidden border-b border-line bg-paper/60 px-3 pt-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_62%,rgb(255_108_47_/_0.1),transparent_60%)] opacity-0 transition-opacity duration-500 ease-signal group-hover/card:opacity-100"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-5 bottom-2 h-px bg-gradient-to-r from-transparent via-ink/10 to-transparent"
+        />
+        <span className="tech-label absolute left-4 top-4 z-10 text-[10px] text-ink/65">
           {String(index + 1).padStart(2, '0')} / {meta.singular}
         </span>
         <span
-          className={`absolute right-4 top-3.5 rounded-[3px] px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.1em] ${
+          className={`absolute right-4 top-3.5 z-10 rounded-[3px] px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.1em] ${
             isNew ? 'border border-ink/15 bg-white text-ink' : 'bg-ink text-paper'
           }`}
         >
           {isNew ? 'New' : 'Used'}
         </span>
 
-        <img
-          src={meta.image}
-          alt={meta.imageAlt}
-          width={meta.width}
-          height={meta.height}
-          loading="lazy"
-          decoding="async"
-          className="h-[124px] w-auto max-w-[72%] object-contain md:h-[136px]"
+        <ProductImage
+          media={media}
+          sizes="(min-width: 1280px) 420px, (min-width: 640px) 48vw, 88vw"
+          className="relative h-full w-full object-contain drop-shadow-[0_14px_16px_rgb(16_16_16_/_0.12)] transition-transform duration-500 ease-signal group-hover/card:scale-[1.03]"
+          wrapperClassName="h-full w-full [&>picture]:size-full"
         />
 
         <div className="absolute bottom-3 right-3 z-10">

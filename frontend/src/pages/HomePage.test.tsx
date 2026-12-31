@@ -37,8 +37,8 @@ describe('HomePage', () => {
     }
 
     // Hero snapshot is visibly labelled as static demo data.
-    expect(screen.getByText('Static CSV snapshot')).toBeInTheDocument()
-    expect(screen.getByText('No API request on page view')).toBeInTheDocument()
+    expect(screen.getByText('Lowest demo offer')).toBeInTheDocument()
+    expect(screen.queryByText(/No API request/i)).not.toBeInTheDocument()
     const hero = screen.getByRole('region', { name: /compare\s*smarter/i })
     expect(within(hero).getByText('9,990 MAD')).toBeInTheDocument()
 
@@ -67,7 +67,7 @@ describe('HomePage', () => {
       })
       expect(link).toHaveAttribute('href', expectedHref)
     }
-    expect(screen.getByText('No API call on page load')).toBeInTheDocument()
+    expect(screen.queryByText(/No API call/i)).not.toBeInTheDocument()
 
     // How it works.
     expect(screen.getByRole('heading', { level: 2, name: /three steps/i })).toBeInTheDocument()

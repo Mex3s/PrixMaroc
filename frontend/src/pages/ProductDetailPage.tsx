@@ -11,8 +11,10 @@ import {
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { PriceHistoryChart } from '../components/product/PriceHistoryChart'
+import { ProductGallery } from '../components/product/ProductGallery'
 import { BookmarkButton } from '../components/saved/BookmarkButton'
 import { CATEGORY_META } from '../data/categories'
+import { resolveProductMedia } from '../media/productMedia'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useSavedItems } from '../hooks/useSavedItems'
 import { ApiError, getPriceHistory, getProductDetail } from '../services/api'
@@ -132,6 +134,10 @@ export default function ProductDetailPage() {
   const detail = detailState.status === 'success' ? detailState.data : null
   const modelName = detail?.model ?? parsedKey?.model ?? ''
   const variantName = detail?.variant ?? parsedKey?.variant ?? ''
+  const productMedia = useMemo(
+    () => (category ? resolveProductMedia(category, modelName) : null),
+    [category, modelName],
+  )
   const savedItems = useSavedItems()
   const savedProductId =
     category && parsedKey ? makeSavedProductId(category, key) : null
@@ -321,29 +327,20 @@ export default function ProductDetailPage() {
           </div>
         ) : detail ? (
           <>
-            <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-8">
-              <div className="relative flex min-h-[18rem] items-center justify-center overflow-hidden rounded-[4px] border border-line bg-white px-6 pb-10 pt-14 md:min-h-[24rem]">
-                <span className="tech-label absolute left-5 top-5 text-[10px] text-ink/65">
-                  {meta ? meta.singular : 'Recorded variant'}
-                </span>
-                <span
-                  className={`absolute right-5 top-4 rounded-[3px] px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.1em] ${
-                    detail.condition === 'new'
-                      ? 'border border-ink/15 bg-white text-ink'
-                      : 'bg-ink text-paper'
-                  }`}
-                >
-                  {detail.condition === 'new' ? 'New' : 'Used'}
-                </span>
-                {meta ? (
-                  <img
-                    src={meta.image}
-                    alt={meta.imageAlt}
-                    width={meta.width}
-                    height={meta.height}
-                    className="h-[210px] w-auto max-w-[78%] object-contain md:h-[280px]"
-                  />
-                ) : (
+            <div className="reveal mt-8 grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-8">
+              {productMedia && meta ? (
+                <ProductGallery
+                  media={productMedia}
+                  model={detail.model}
+                  variant={detail.variant}
+                  condition={detail.condition}
+                  singular={meta.singular}
+                />
+              ) : (
+                <div className="relative flex min-h-[18rem] items-center justify-center overflow-hidden rounded-[4px] border border-line bg-white px-6 pb-10 pt-14 md:min-h-[24rem]">
+                  <span className="tech-label absolute left-5 top-5 text-[10px] text-ink/65">
+                    Recorded variant
+                  </span>
                   <div className="max-w-xs text-center">
                     <Store
                       size={42}
@@ -355,8 +352,8 @@ export default function ProductDetailPage() {
                       Category illustration unavailable for this direct link.
                     </p>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               <div className="flex flex-col justify-center rounded-[4px] border border-line bg-white p-5 md:p-7">
                 <div className="flex flex-wrap items-center gap-2">
@@ -428,7 +425,7 @@ export default function ProductDetailPage() {
                     Checked {formatObservationDate(detail.checked)}
                   </span>
                   <span>
-                    {detail.mode === 'demo' ? 'Demo data' : 'Approved catalogue mode'}
+                    {detail.mode === 'demo' ? 'Demo snapshot' : 'Approved catalogue mode'}
                   </span>
                 </div>
               </div>
@@ -439,10 +436,9 @@ export default function ProductDetailPage() {
                 role="note"
                 className="mt-5 flex flex-col gap-1.5 rounded-[4px] border border-accent/40 bg-white px-4 py-3.5 text-sm leading-relaxed text-ink/75 sm:flex-row sm:items-center sm:gap-3"
               >
-                <span className="tech-label shrink-0 text-[10px] text-accent-pressed">Demo data</span>
+                <span className="tech-label shrink-0 text-[10px] text-accent-pressed">Demo snapshot</span>
                 <span>
-                  Fictional shops and prices from the demo catalogues. No live retailer is connected
-                  and retailer links are disabled.
+                  Fictional shops and prices — no live retailer is connected
                 </span>
               </div>
             )}
@@ -477,7 +473,7 @@ export default function ProductDetailPage() {
               ) : (
                 <div className="mt-5 overflow-hidden rounded-[4px] border border-line bg-white">
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[720px] border-collapse text-left">
+                    <table className="w-full min-w-[720px] border-collapse text-left tabular-nums">
                       <caption className="sr-only">
                         Retailer offers for {detail.model} {detail.variant}, {detail.condition}{' '}
                         condition
@@ -508,7 +504,11 @@ export default function ProductDetailPage() {
                         {offerComparison.offers.map((offer, index) => (
                           <tr
                             key={`${offer.shop}-${offer.observed_at}-${index}`}
-                            className={offer.isLowest ? 'bg-success/[0.055]' : undefined}
+                            className={`transition-colors duration-200 ${
+                              offer.isLowest
+                                ? 'bg-success/[0.06] hover:bg-success/[0.1]'
+                                : 'hover:bg-paper/50'
+                            }`}
                           >
                             <th scope="row" className="px-4 py-4 align-top md:px-5">
                               <div className="flex flex-wrap items-center gap-2">
